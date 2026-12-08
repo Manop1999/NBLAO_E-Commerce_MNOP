@@ -1,0 +1,145 @@
+# Task list: fast-track plan v3.00
+
+Status markers: ⬜ todo · 🔄 in progress · ✅ done · ✂️ cut (moved to MVP+) · ⏸ blocked (say what it waits for).
+
+Use one branch per task: `p<phase>/<ID>-<slug>`. Update the status and the note in the same branch.
+
+Each task has a size in working days at about 32 h/week. The total per phase matches the plan.
+
+---
+
+## Phase 0 · ກຽມງານ · 7–11 Dec 2026
+**Checkpoint, Fri 11 Dec:** the database design is approved, and Phase 1E is merged into `main`.
+
+| ID | Task | Size | Status | Note |
+|---|---|---|---|---|
+| P0-01 | Add plan docs (`CLAUDE.md`, `docs/plan/`) to the repo | 0.1 | ✅ | Committed on `p0/P0-01-plan-docs` (8 Dec). |
+| P0-02 | Review and merge Phase 1E (`feature/phase-1e-auth`, PR #5, 19 commits ahead of `main`) | 1 | 🔄 | PR #5 merged on GitHub 5 Nov; local `main` pulled 8 Dec. Frontend checks pass; server checks + `test:db` still to run on Windows with Docker. |
+| P0-03 | Data model design for the MVP (`docs/design/data-model-mvp.md`) | 1.5 | ⬜ | |
+| P0-04 | Spike: Lao search in PostgreSQL | 0.5 | ⬜ | |
+| P0-05 | Spike: Lao PDF (quotation/invoice) | 0.5 | ⬜ | |
+| P0-06 | Phase 0 checkpoint note | 0.1 | ⬜ | |
+
+**P0-02 · Done when:**
+- All checks in `CLAUDE.md` pass, including `test:db`.
+- Failures are fixed on the branch.
+- The developer merges PR #5 on GitHub.
+- Local `main` is pulled and up to date.
+
+**P0-03 · Scope:**
+- **Tables:**
+  - customer groups and price groups (price per group per variant)
+  - warehouses and stock ledger (movements, with a reason)
+  - stock adjustments with approval
+  - orders and order lines (price snapshot)
+  - payments (transfer/QR slip, COD, status, verified by)
+  - shipments: zones, fee table, branch pickup, tracking number
+  - RFQ, quotations and lines
+  - invoices: numbering sequence, VAT fields
+  - master data: provinces / districts / villages, units of measure
+  - approvals: generic request + decision
+- **Leave hooks only (no build) for:** credit terms, purchase orders, cross-border.
+- **Rules:**
+  - Money is stored as integer minor units.
+  - Every table has `created_at` / `updated_at` / `created_by`.
+
+**P0-03 · Done when:** the developer approves the document. Then this task is ✅. Migrations are written per task in Phases 1–3.
+
+**P0-04 · Scope:**
+- Seed 10,000 synthetic products with Lao / English names.
+- Compare `ILIKE` with `pg_trgm` (GIN), and Lao matching without word breaks.
+- Measure p95 latency.
+
+**P0-04 · Done when:** the results and the decision are written in `docs/design/spikes.md`.
+
+**P0-05 · Scope:**
+- Render one quotation in Lao and English with Phetsarath OT. Check the font licence first.
+- Compare an HTML→PDF approach with a JS PDF library.
+
+**P0-05 · Done when:** a sample PDF is in `docs/design/samples/`, and the decision is in `spikes.md`.
+
+---
+
+## Phase 1 · ພື້ນຖານ · 14 Dec 2026 – 8 Jan 2027 (New Year holiday included)
+**Checkpoint, Fri 8 Jan:** staff log in with their real roles at `staging.shop.nblao.com`.
+
+| ID | Task | Size | Status | Note |
+|---|---|---|---|---|
+| P1-01 | ACCOUNTANT role: enum, migration, permission map, data scope, tests | 1.5 | ⬜ | |
+| P1-02 | 2FA mandatory for every staff role (today only 3 roles) | 1 | ⬜ | |
+| P1-03 | Admin › Staff screens: list, invite, change role, disable; wired to the `adminStaff` API | 3 | ⬜ | |
+| P1-04 | Admin › Audit log viewer: filter by actor/action/date, CSV export (permission-gated, itself audited) | 2 | ⬜ | |
+| P1-05 | Master data: provinces / districts / villages, units of measure; seed + read API | 2 | ⬜ | |
+| P1-06 | Shipping zones and fee table, branch pickup points; admin CRUD + API | 2.5 | ⬜ | |
+| P1-07 | Staging server: Docker deploy to DigitalOcean, `staging.shop.nblao.com`, SSL, daily DB backup + restore test, basic monitoring | 3 | ⏸ | Waits for the DigitalOcean account (18 Dec) and DNS information (18 Dec). Allow non-local DB only through an explicit staging config. |
+| P1-08 | Email sending module (Amazon SES) + SES domain verification (DKIM/SPF merged into the existing record, DMARC) + production access request | 1 | ⏸ | Waits for the AWS account and DNS. |
+| P1-09 | Phase 1 checkpoint: staff log in by role on staging | 0.5 | ⬜ | |
+
+**P1-01 · Done when:**
+- An accountant can see orders, payments and invoices.
+- An accountant cannot edit products or prices.
+- Tests prove this.
+
+**P1-02 · Done when:**
+- Staff without 2FA are forced to enrol at their next login.
+- Recovery codes work.
+
+---
+
+## Phase 2 · ສິນຄ້າ & ສະຕັອກ · 11 Jan – 5 Feb 2027
+**Checkpoint, Fri 5 Feb:** 300+ real products are in the system, and stock works.
+
+| ID | Task | Size | Status | Note |
+|---|---|---|---|---|
+| P2-01 | Admin › Categories (multi-level tree: create, move, sort, hide) | 1.5 | ⬜ | |
+| P2-02 | Admin › Products full edit: variants, units of measure, specs, images | 3 | ⬜ | Cut list #3: limit variants. |
+| P2-03 | Object storage for product images (DigitalOcean Spaces), resize on upload | 1 | ⬜ | |
+| P2-04 | Excel/CSV import for products and prices: validate, preview, Manager approval before it takes effect | 2.5 | ⬜ | Rollback is deferred to MVP+. |
+| P2-05 | Stock ledger: movements on order / adjust; adjustment approval (> 1M LAK needs Manager); stock view | 3 | ⬜ | Never cut. |
+| P2-06 | Search with PostgreSQL (approach chosen in P0-04); switch the storefront catalog to the API on staging | 1.5 | ⬜ | |
+| P2-07 | Homepage banners (admin upload + order + schedule) | 1 | ⬜ | Cut list #2. |
+| P2-08 | Phase 2 checkpoint: import the data team's 300+ products | 0.5 | ⬜ | Waits for the data team (5 Feb). |
+
+---
+
+## Phase 3 · ການຂາຍ · 8 Feb – 12 Mar 2027
+**Checkpoints:**
+- Thu 26 Feb: checkout and payment work, and the order email reaches the inbox.
+- Fri 12 Mar: the full order flow works, and the soft-launch decision is made.
+- UAT starts 1 Mar.
+
+| ID | Task | Size | Status | Note |
+|---|---|---|---|---|
+| P3-01 | B2B customer sign-up → approval → assign price group; customer sees group prices | 2.5 | ⬜ | Cut list #4: fall back to quotation-only pricing. |
+| P3-02 | Server-side cart (replaces the browser-only cart) | 1.5 | ⬜ | |
+| P3-03 | Checkout: address (master data), shipping fee, order creation, stock reservation, idempotency | 3 | ⬜ | |
+| P3-04 | Payment: bank transfer / QR slip upload → Accountant verifies → paid; COD | 2.5 | ⬜ | |
+| P3-05 | Order admin flow: confirm, pack, ship, tracking number, cancel (stock returns via the ledger) | 2 | ⬜ | |
+| P3-06 | RFQ → quotation in Admin → quotation PDF (Lao/English) → convert to order | 2.5 | ⬜ | Discount approval thresholds apply. |
+| P3-07 | Invoice PDF with numbering + VAT | 1.5 | ⬜ | Cut list #5: HTML print page. |
+| P3-08 | Emails: order confirmation + status changes | 1 | ⬜ | Cut list #1: keep only the confirmation. |
+| P3-09 | Basic SEO: page titles, descriptions, sitemap | 0.5 | ⬜ | |
+| P3-10 | UAT support (from 1 Mar): fix reported issues | 2 | ⬜ | |
+
+---
+
+## Launch prep · 15–26 Mar 2027
+| ID | Task | Size | Status | Note |
+|---|---|---|---|---|
+| L-01 | Security review: OWASP checklist, rate limits, headers, secrets, dependency audit | 1.5 | ⬜ | |
+| L-02 | Production server, point `shop.nblao.com` to it, SSL, backup + restore test, monitoring | 1.5 | ⬜ | |
+| L-03 | Real data import, stock count, staff accounts and roles | 1 | ⬜ | |
+| L-04 | Staff training + short Lao user guide | 1 | ⬜ | |
+| L-05 | Soft launch Mon 22 Mar → public launch by 31 Mar | — | ⬜ | |
+
+---
+
+## MVP+ (ເຕີມ MVP) · 29 Mar – 6 Aug 2027: do not start before launch
+- Purchase orders + receiving
+- Meilisearch + 150k-SKU load test
+- PWA, advanced SEO
+- Quick order
+- Returns module
+- Marketing / System Admin roles + custom role builder
+- Email templates
+- Import rollback
