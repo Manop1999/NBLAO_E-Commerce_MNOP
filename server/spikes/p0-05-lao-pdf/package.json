@@ -1,0 +1,25 @@
+{
+  "name": "@nblao/spike-p0-05-lao-pdf",
+  "version": "0.0.0",
+  "private": true,
+  "description": "P0-05 spike: Lao/English/Thai quotation PDF (throw-away; not part of the server build).",
+  "type": "module",
+  "packageManager": "pnpm@10.34.3",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "fonts": "node fetch-fonts.mjs",
+    "render": "node render-html.mjs && node render-pdfkit.mjs",
+    "verify": "node verify.mjs",
+    "crop": "node crop.mjs",
+    "all": "node fetch-fonts.mjs && node render-html.mjs && node render-pdfkit.mjs && node verify.mjs && node crop.mjs"
+  },
+  "dependencies": {
+    "@hyzyla/pdfium": "3.0.1",
+    "@napi-rs/canvas": "1.2.1",
+    "pdfjs-dist": "6.5.438",
+    "pdfkit": "0.21.0",
+    "playwright-core": "1.65.2"
+  }
+}
