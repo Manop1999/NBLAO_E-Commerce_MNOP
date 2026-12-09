@@ -1,6 +1,7 @@
 # ແບບຖານຂໍ້ມູນ MVP (P0-03)
 
-**ສະຖານະ:** ຮ່າງ — ລໍຖ້ານັກພັດທະນາອະນຸມັດ (ຈຸດກວດ Phase 0, ວັນສຸກ 11 ທ.ວ 2026).
+**ສະຖານະ:** ອະນຸມັດແລ້ວ 9 ທ.ວ 2026, ມີ 4 ຂໍ້ເປັນຄ່າຊົ່ວຄາວ ລໍຢືນຢັນ (D-03, D-05, D-15, D-22 — ເບິ່ງພາກ 17).
+**ອີງໃສ່:** ໃບສະເໜີລາຄາມາດຕະຖານຂອງບໍລິສັດ NBL-Q-2611-003 (THB, ອາຍຸ 60 ມື້, ລາຄາບໍ່ລວມ VAT, Credit 30 days, DDP site).
 **ຂອບເຂດ:** ຕາມ [`docs/plan/tasks.md`](../plan/tasks.md) ວຽກ P0-03.
 **ສິ່ງທີ່ເອກະສານນີ້ບໍ່ເຮັດ:** ບໍ່ແກ້ `server/prisma/schema.prisma`, ບໍ່ສ້າງ migration, ບໍ່ແກ້ໂຄ້ດ.
 Migration ຈະຂຽນເທື່ອລະວຽກ ໃນ Phase 1–3 (ເບິ່ງພາກ 16).
@@ -8,7 +9,7 @@ Migration ຈະຂຽນເທື່ອລະວຽກ ໃນ Phase 1–3 (ເ�
 ວິທີອ່ານ:
 - ຊື່ table, column, enum ແລະ ຕົວລະບຸໃນໂຄ້ດ ເປັນພາສາອັງກິດ (ຕາມແບບຂອງ schema ປັດຈຸບັນ: `snake_case` ໃນຖານຂໍ້ມູນ, `camelCase` ໃນ Prisma ຜ່ານ `@map`).
 - ແຕ່ລະພາກບອກ table ທີ່ມີຢູ່ແລ້ວ (✔), table ໃໝ່ (＋) ແລະ ສ່ວນທີ່ເປັນ "hook" ເທົ່ານັ້ນ (⚓ = ໃສ່ column/enum ໄວ້ລ່ວງໜ້າ ແຕ່ບໍ່ສ້າງໜ້າຈໍ ຫຼື API).
-- ຂໍ້ທີ່ມີເຄື່ອງໝາຍ **[D-xx]** ແມ່ນຕ້ອງໃຫ້ເຈົ້າຕັດສິນ (ລາຍການເຕັມຢູ່ພາກ 17). ແບບໃນເອກະສານນີ້ໃຊ້ຄຳຕອບທີ່ແນະນຳໄປກ່ອນ.
+- ຂໍ້ທີ່ມີເຄື່ອງໝາຍ **[D-xx]** ອ້າງເຖິງຜົນຕັດສິນໃນພາກ 17.
 
 ---
 
@@ -38,9 +39,10 @@ Migration ຈະຂຽນເທື່ອລະວຽກ ໃນ Phase 1–3 (ເ�
 - ຈຳນວນທົດສະນິຍົມມາຈາກສະກຸນເງິນ: LAK = 0, USD = 2, THB = 2 (ຄືກັບ [`src/commerce/money.ts`](../../src/commerce/money.ts)). API ສົ່ງ `{ minor: "<string>", currency, decimals }` ຄືກັບ catalog API ປັດຈຸບັນ.
 - CHECK `>= 0` ທຸກ column ເງິນ (ຍົກເວັ້ນ column ທີ່ອອກແບບໃຫ້ຕິດລົບ ເຊັ່ນ ສ່ວນຫຼຸດໃນ credit note ⚓).
 - CHECK `currency ~ '^[A-Z]{3}$'` ແລະ ໃນ MVP ຈຳກັດ `IN ('LAK','THB','USD')`.
-- ອັດຕາແລກປ່ຽນ: ເກັບເປັນ micro-units (`rate_micro BIGINT`, `RATE_SCALE = 1_000_000`) ຄືກັບ `money.ts`.
+- ອັດຕາແລກປ່ຽນ: ເກັບເປັນ micro-units (`rate_micro BIGINT`, `RATE_SCALE = 1_000_000`) ຄືກັບ `money.ts`. Table `exchange_rates` ເບິ່ງ 3.3.
 - ອັດຕາ VAT ແລະ ສ່ວນຫຼຸດເປັນເປີເຊັນ: ເກັບເປັນ **basis points** (`INT`, 1000 = 10.00%).
-- ເອກະສານໜຶ່ງ (order, ໃບສະເໜີລາຄາ, ໃບເກັບເງິນ) ມີ **ສະກຸນເງິນດຽວ**; ທຸກແຖວ (line) ໃຊ້ສະກຸນເງິນຂອງຫົວເອກະສານ (CHECK ຫຼື ກົດໃນ server). **[D-01]**
+- ເອກະສານໜຶ່ງ (order, ໃບສະເໜີລາຄາ, ໃບເກັບເງິນ) ມີ **ສະກຸນເງິນດຽວ**: LAK, THB ຫຼື USD ຕາມທີ່ລູກຄ້າ/ພະນັກງານເລືອກ. ທຸກແຖວ (line) ໃຊ້ສະກຸນເງິນຂອງຫົວເອກະສານ (CHECK ຫຼື ກົດໃນ server). **[D-01]**
+- ຖ້າລາຄາຕົ້ນທາງ (ລາຄາສິນຄ້າ ຫຼື ກຸ່ມລາຄາ) ເປັນສະກຸນອື່ນ: server ແປງ ຕອນ checkout ດ້ວຍອັດຕາຂອງມື້ນັ້ນ, ແລະ ເກັບ `fx_rate_micro` + ສະກຸນຕົ້ນທາງ ໄວ້ໃນ order ແລະ order_lines. **[D-01, D-02]**
 - ການປັດເສດ: round-half-up ດ້ວຍຈຳນວນເຕັມ (`mulDivRound`). ຈຸດທີ່ປັດ ເບິ່ງ **[D-04]**.
 
 ### 1.4 Snapshot
@@ -123,8 +125,26 @@ Migration ຈະຂຽນເທື່ອລະວຽກ ໃນ Phase 1–3 (ເ�
 3. ບໍ່ມີ → `product_variants.price_minor`.
 4. ບໍ່ມີ → `products.price_minor`.
 5. ລາຄາ = 0 ຫຼື ບໍ່ມີ → "ສອບຖາມລາຄາ" (ສັ່ງຊື້ບໍ່ໄດ້, ສົ່ງ RFQ ໄດ້).
+6. ແປງເປັນສະກຸນເງິນທີ່ລູກຄ້າເລືອກ (ຖ້າຕ່າງກັນ) ດ້ວຍອັດຕາຂອງມື້ນັ້ນ (3.3), round-half-up.
 
 ຖ້າໃຊ້ລາຍການຕັດ #4 (ກຸ່ມລາຄາ → ລາຄາສະເພາະຜ່ານໃບສະເໜີລາຄາ): ຍັງສ້າງ table ໄວ້, ແຕ່ຂ້າມຂັ້ນ 1.
+
+### 3.3 ອັດຕາແລກປ່ຽນ (P2-04) **[D-02]**
+＋ `exchange_rates`
+
+| Column | ໝາຍເຫດ |
+|---|---|
+| `rate_date` | ວັນທີ (ເວລາລາວ, `Asia/Vientiane`) |
+| `base_currency` | `LAK` ສະເໝີ (CHECK) |
+| `quote_currency` | `THB` ຫຼື `USD` |
+| `rate_micro BIGINT` | ກີບ ຕໍ່ 1 ໜ່ວຍຂອງ `quote_currency`, × 1,000,000. CHECK `> 0` |
+| `source_text` | ແຫຼ່ງອັດຕາ (ເຊັ່ນ ຊື່ທະນາຄານ), ທາງເລືອກ |
+| `created_at`, `updated_at`, `created_by_type`, `created_by_id` | |
+
+- Unique (`rate_date`, `quote_currency`). Accountant (ຫຼື Admin+) ປ້ອນທຸກມື້; ທຸກການປ້ອນ/ແກ້ → audit event `fx_rate.set` (ອັດຕາເກົ່າ/ໃໝ່).
+- ການແປງ THB ↔ USD ຜ່ານ LAK (ສອງອັດຕາຂອງມື້ດຽວກັນ).
+- **ມື້ນັ້ນບໍ່ມີອັດຕາ → checkout ເປັນ THB/USD ບໍ່ໄດ້** (ຖ້າຕ້ອງແປງ); LAK ສັ່ງໄດ້ສະເໝີ. ບໍ່ໃຊ້ອັດຕາຂອງມື້ກ່ອນແທນອັດຕະໂນມັດ.
+- ອັດຕາທີ່ໃຊ້ແລ້ວ ສຳເນົາເຂົ້າເອກະສານ (`fx_rate_micro`, `fx_rate_id`) — ການແກ້ອັດຕາພາຍຫຼັງ ບໍ່ປ່ຽນເອກະສານເກົ່າ.
 
 ---
 
@@ -284,21 +304,33 @@ Enum `stock_movement_reason`:
 
 | Column | ໝາຍເຫດ |
 |---|---|
-| `number`, `revision` | unique (`number`, `revision`). ແກ້ຫຼັງສົ່ງ = revision ໃໝ່, ອັນເກົ່າ → `SUPERSEDED` |
+| `number`, `revision` | ຮູບແບບ `NBL-Q-YYMM-NNN` (ເຊັ່ນ `NBL-Q-2611-003`), ເລີ່ມນັບໃໝ່ທຸກເດືອນ. Unique (`number`, `revision`). ແກ້ຫຼັງສົ່ງ = revision ໃໝ່ (ເລກດຽວກັນ), ອັນເກົ່າ → `SUPERSEDED` |
 | `rfq_id?` | ສ້າງຈາກ RFQ ຫຼື ສ້າງເອງ |
 | `customer_id`, `company_id`, buyer snapshot (`buyer_name`, `buyer_tax_id`, `buyer_address_text`) | |
-| `currency` | |
+| `currency` | LAK / THB / USD ຕາມທີ່ພະນັກງານເລືອກ; ຖ້າແປງຈາກລາຄາຕົ້ນທາງ ເກັບ `fx_rate_micro` (ຄືກັບ order) |
 | `status` | `DRAFT` / `PENDING_APPROVAL` / `APPROVED` / `SENT` / `ACCEPTED` / `REJECTED` / `EXPIRED` / `SUPERSEDED` / `CANCELLED` |
-| `valid_until` | ຄ່າເລີ່ມ **[D-14]** |
+| `valid_until` | ຄ່າເລີ່ມ = ວັນອອກ + 60 ມື້; ແກ້ໄດ້ຕໍ່ໃບ **[D-14]** |
 | `subtotal_minor`, `discount_minor`, `shipping_fee_minor`, `vat_rate_bp`, `vat_minor`, `total_minor` | |
-| `prices_include_vat` | **[D-03]** |
+| `prices_include_vat` | ຄ່າເລີ່ມ `false` (ລາຄາບໍ່ລວມ VAT) **[D-03]** |
+| `payment_terms_text` | ເຊັ່ນ "Credit 30 days" — **ຂໍ້ຄວາມເທົ່ານັ້ນ**; ບໍ່ມີລະບົບ credit ໃນ MVP |
+| `delivery_terms_text` | ເຊັ່ນ "DDP – site" — ຂໍ້ຄວາມເທົ່ານັ້ນ |
+| `scope_text`, `inclusions_text`, `exclusions_text` | ຂອບເຂດວຽກ, ສິ່ງທີ່ລວມ / ບໍ່ລວມ — ຂໍ້ຄວາມ, ສະແດງໃນ PDF |
 | `max_discount_bp` | ສ່ວນຫຼຸດສູງສຸດໃນເອກະສານ, ໃຊ້ກວດເກນອະນຸມັດ |
-| `approval_request_id?` | ເມື່ອສ່ວນຫຼຸດເກີນເກນຂອງໜ້າທີ່ **[D-15]** |
+| `approval_request_id?` | ເມື່ອສ່ວນຫຼຸດເກີນເກນຂອງໜ້າທີ່ (`discount_approval_thresholds`) **[D-15]** |
 | `pdf_file_key?`, `sent_at`, `sent_by_id` | PDF ເກັບໃນ object storage (P2-03) |
 | `assigned_staff_id`, `team_id` | ຂອບເຂດ |
 
 ＋ `quotation_lines`: `quotation_id`, `line_no`, `variant_id?`, snapshot (`sku`, `name`, `unit_code`), `qty_minor`,
-`list_price_minor` (ລາຄາຕາມກຸ່ມ ໃນເວລານັ້ນ), `unit_price_minor` (ລາຄາສະເໜີ), `discount_bp`, `line_total_minor`, `lead_time_text`.
+`list_price_minor` (ລາຄາຕາມກຸ່ມ ໃນເວລານັ້ນ), `unit_price_minor` (ລາຄາສະເໜີ), `discount_bp`, `line_total_minor`, `lead_time_text`,
+`source_currency`, `source_unit_price_minor` (ຖ້າແປງສະກຸນ).
+
+＋ `quotation_sequences`: `prefix` (`NBL-Q`), `period` (`YYMM`, ເຊັ່ນ `2611`), `next_number`. PK (`prefix`, `period`).
+ອອກເລກດ້ວຍ `SELECT … FOR UPDATE` (ຄືກັບໃບເກັບເງິນ). `NNN` ເປັນ 3 ຕົວເລກ; ເກີນ 999 ໃນເດືອນດຽວ → ຂະຫຍາຍເປັນ 4 ຕົວ (ບໍ່ປະຕິເສດ).
+
+＋ `discount_approval_thresholds` (ຕັ້ງຄ່າໄດ້, ບໍ່ hard-code) **[D-15]**: `role` (unique), `max_discount_bp`, `active`, `created_*`, `updated_at`.
+- ຄ່າເລີ່ມ (seed): SALES = 500 (5%), MANAGER = 1000 (10%), ADMIN / SUPER_ADMIN = ບໍ່ຈຳກັດ (null).
+- ແກ້ໄດ້ສະເພາະ Admin+ ພ້ອມ audit event `discount_threshold.changed`.
+- ສ່ວນຫຼຸດເກີນເກນຂອງຜູ້ສ້າງ → `approval_requests` (`QUOTATION_DISCOUNT`), `required_role` = ໜ້າທີ່ຕ່ຳສຸດທີ່ເກນພໍ.
 
 ### 8.3 ປ່ຽນເປັນ order
 - ລູກຄ້າຍອມຮັບ (ຫຼື ພະນັກງານບັນທຶກແທນ) → `ACCEPTED` → ສ້າງ order ດ້ວຍ `orders.quotation_id` ແລະ ລາຄາຈາກ quotation lines (ບໍ່ຄິດລາຄາໃໝ່).
@@ -310,9 +342,9 @@ Enum `stock_movement_reason`:
 ## 9. Cart ແລະ order
 
 ### 9.1 Cart (P3-02)
-＋ `carts`: `customer_id` (unique ສຳລັບ cart ທີ່ໃຊ້ຢູ່), `currency`, `updated_at`.
+＋ `carts`: `customer_id` (unique ສຳລັບ cart ທີ່ໃຊ້ຢູ່), `currency` (ສະກຸນທີ່ລູກຄ້າເລືອກ), `updated_at`.
 ＋ `cart_items`: `cart_id`, `variant_id`, `qty_minor`, `added_at`. Unique (`cart_id`, `variant_id`).
-- Cart ບໍ່ເກັບລາຄາ: ຄິດລາຄາໃໝ່ທຸກຄັ້ງທີ່ເປີດ (ຕາມ 3.2). ລາຄາຖືກ "ແຊ່ແຂງ" ຕອນສ້າງ order ເທົ່ານັ້ນ.
+- Cart ບໍ່ເກັບລາຄາ: ຄິດລາຄາໃໝ່ທຸກຄັ້ງທີ່ເປີດ (ຕາມ 3.2), ສະແດງເປັນສະກຸນທີ່ເລືອກ. ລາຄາ ແລະ ອັດຕາແລກປ່ຽນ ຖືກ "ແຊ່ແຂງ" ຕອນສ້າງ order ເທົ່ານັ້ນ.
 - ⚓ cart ຂອງຜູ້ບໍ່ໄດ້ເຂົ້າລະບົບ ຍັງຢູ່ໃນ browser; ລວມເຂົ້າ server ຕອນເຂົ້າລະບົບ.
 
 ### 9.2 Order
@@ -325,7 +357,9 @@ Enum `stock_movement_reason`:
 | `channel` | `WEB` / `QUOTATION` / `STAFF` (ພະນັກງານສ້າງແທນ) |
 | `status` | ລຸ່ມນີ້ |
 | `payment_status` | `UNPAID` / `PARTIALLY_PAID` / `PAID` / `REFUND_PENDING` ⚓ — ຄິດຈາກ payments |
-| `currency`, `price_group_id` (snapshot) | |
+| `currency`, `price_group_id` (snapshot) | currency = LAK / THB / USD ຕາມທີ່ລູກຄ້າເລືອກ **[D-01]** |
+| `fx_rate_id?`, `fx_rate_micro?` | ອັດຕາຂອງມື້ checkout (ກີບ ຕໍ່ 1 ໜ່ວຍ); null ເມື່ອບໍ່ມີການແປງ **[D-02]** |
+| `total_lak_minor` | ຍອດລວມເປັນກີບ (= `total_minor` ເມື່ອ currency = LAK); ໃຊ້ເກນ ແລະ ລາຍງານ |
 | `subtotal_minor`, `discount_minor`, `shipping_fee_minor`, `vat_rate_bp`, `vat_minor`, `total_minor` | CHECK ຜົນລວມຖືກຕ້ອງ |
 | `prices_include_vat` | |
 | `fulfilment_method` | `DELIVERY` / `PICKUP` |
@@ -364,7 +398,12 @@ stateDiagram-v2
 - ຍົກເລີກກ່ອນສົ່ງ: ປ່ອຍການຈອງ (`RELEASED`). ຍົກເລີກຫຼັງຕັດສະຕັອກ (MVP ບໍ່ອະນຸຍາດ — ຕ້ອງໃຊ້ໂມດູນຄືນສິນຄ້າ ⚓). ຍົກເລີກຫຼັງຈ່າຍເງິນແລ້ວ → ຕ້ອງອະນຸມັດ (`ORDER_CANCEL_AFTER_PAYMENT`) ແລະ ຄືນເງິນນອກລະບົບ ⚓.
 
 ＋ `order_lines`: `order_id`, `line_no`, `variant_id`, snapshot (`sku`, `name`, `name_lo`, `unit_code`),
-`qty_minor`, `list_price_minor`, `unit_price_minor`, `discount_bp`, `discount_minor`, `line_subtotal_minor`, `vat_minor`, `line_total_minor`, `quotation_line_id?`.
+`qty_minor`, `list_price_minor`, `unit_price_minor`, `discount_bp`, `discount_minor`, `line_subtotal_minor`, `vat_minor`, `line_total_minor`, `quotation_line_id?`,
+`source_currency`, `source_unit_price_minor`, `fx_rate_micro?` (ລາຄາຕົ້ນທາງກ່ອນແປງ — ກວດຄືນໄດ້ວ່າຄິດຖືກ).
+
+ກົດ checkout ກ່ຽວກັບສະກຸນເງິນ:
+- ຕ້ອງແປງ ແຕ່ມື້ນັ້ນບໍ່ມີອັດຕາ → ປະຕິເສດ (`409 fx_rate_unavailable`), ແນະນຳໃຫ້ເລືອກ LAK.
+- order ທີ່ບໍ່ແມ່ນ LAK ເລືອກ COD ບໍ່ໄດ້ **[D-22]**.
 
 ＋ `order_status_history`: `order_id`, `from_status`, `to_status`, `note`, `created_at`, `created_by_type`, `created_by_id` (append-only).
 
@@ -379,7 +418,7 @@ stateDiagram-v2
 | `order_id` | FK; ໜຶ່ງ order ມີຫຼາຍການຊຳລະໄດ້ (ຖ້າອະນຸຍາດຈ່າຍບາງສ່ວນ **[D-24]**) |
 | `method` | `BANK_TRANSFER` / `QR` / `COD` |
 | `status` | `AWAITING_SLIP` → `SUBMITTED` → `VERIFIED` ຫຼື `REJECTED`; COD: `AWAITING_COLLECTION` → `COLLECTED` → `VERIFIED`; `CANCELLED` |
-| `amount_minor`, `currency` | ຕ້ອງກົງສະກຸນເງິນກັບ order |
+| `amount_minor`, `currency` | ຕ້ອງກົງສະກຸນເງິນກັບ order. CHECK `method <> 'COD' OR currency = 'LAK'` (COD ຮັບເປັນກີບເທົ່ານັ້ນ **[D-22]**) |
 | `bank_account_id?` | ບັນຊີຮັບເງິນຂອງບໍລິສັດ |
 | `payer_reference` | ເລກອ້າງອີງທະນາຄານ (ສະແດງບາງສ່ວນເທົ່ານັ້ນ ໃນລາຍງານ) |
 | `paid_at` | ເວລາໂອນ ຕາມສະລິບ |
@@ -391,6 +430,8 @@ stateDiagram-v2
 
 ＋ `bank_accounts` (ບັນຊີຮັບເງິນຂອງບໍລິສັດ): `bank_name`, `account_name`, `account_number_masked`, `currency`, `qr_image_key?`, `active`.
 - QR ແບບຄົງທີ່ (ຮູບ QR ຂອງບັນຊີ) ໃນ MVP; QR ແບບໄດນາມິກ (ຈຳນວນເງິນໃນ QR) ຂຶ້ນກັບທະນາຄານ. **[D-23]**
+- ໜ້າຊຳລະ ສະແດງສະເພາະບັນຊີ (ແລະ QR) ທີ່ `currency` ກົງກັບ order. ຖ້າບໍ່ມີ QR ສຳລັບສະກຸນນັ້ນ → ສະແດງຂໍ້ມູນບັນຊີສຳລັບໂອນ + ອັບໂຫຼດສະລິບ.
+  ຖ້າບໍ່ມີບັນຊີສະກຸນນັ້ນເລີຍ → checkout ເປັນສະກຸນນັ້ນບໍ່ໄດ້.
 
 - ⚓ ການຄືນເງິນ: `payments.refunded_minor`, ສິດ `payments.refund` ມີແລ້ວ, ບໍ່ມີໜ້າຈໍໃນ MVP.
 
@@ -421,9 +462,9 @@ stateDiagram-v2
 
 ## 12. ໃບເກັບເງິນ (invoice)
 
-＋ `invoice_sequences`: `series` (ເຊັ່ນ `INV`), `year`, `next_number`. PK (`series`, `year`).
+＋ `invoice_sequences`: `prefix` (ເຊັ່ນ `INV`), `year`, `next_number`. PK (`prefix`, `year`).
 - ອອກເລກດ້ວຍ `SELECT … FOR UPDATE` ໃນ transaction ດຽວກັບການສ້າງໃບເກັບເງິນ → **ບໍ່ມີເລກຂ້າມ** (ບໍ່ໃຊ້ PostgreSQL sequence ເພາະມັນຂ້າມເລກໄດ້ເມື່ອ rollback).
-- ຮູບແບບເລກ ແລະ ການເລີ່ມໃໝ່ທຸກປີ **[D-05]**; ຕົວຢ່າງ `INV-2027-000001`.
+- ຮູບແບບເລກ `INV-YYYY-000001`, ເລີ່ມໃໝ່ທຸກປີ — **ຄ່າຊົ່ວຄາວ, ລໍນັກບັນຊີຢືນຢັນ ພາຍໃນ 15 ມ.ກ** **[D-05]**. ຮູບແບບເກັບໃນ `invoice_sequences.prefix` ເພື່ອປ່ຽນໄດ້ໂດຍບໍ່ແກ້ໂຄ້ດ.
 
 ＋ `invoices`
 
@@ -438,12 +479,15 @@ stateDiagram-v2
 | ຜູ້ຊື້ snapshot: `buyer_name`, `buyer_tax_id`, `buyer_address` | |
 | `currency`, `subtotal_minor`, `discount_minor`, `shipping_fee_minor`, `vat_rate_bp`, `vat_minor`, `total_minor` | |
 | `prices_include_vat` | |
-| ⚓ `fx_rate_micro`, `total_lak_minor` | ຖ້າໃບເກັບເງິນເປັນ USD/THB ແຕ່ຕ້ອງລາຍງານເປັນກີບ **[D-02]** |
+| `fx_rate_micro`, `total_lak_minor`, `vat_lak_minor` | ຈຳເປັນ ເມື່ອໃບເກັບເງິນບໍ່ແມ່ນ LAK (CHECK); ສຳເນົາຈາກ order. ເມື່ອເປັນ LAK: `fx_rate_micro` = null, `total_lak_minor` = `total_minor` **[D-02]** |
 | `pdf_file_key`, `issued_by_id`, `voided_by_id`, `void_reason`, `voided_at` | |
 
 ＋ `invoice_lines`: ສຳເນົາຈາກ `order_lines` (snapshot ຄົບ).
 
-- ຫຼັງ `ISSUED`: trigger ປະຕິເສດການແກ້ທຸກ column ຍົກເວັ້ນ `status → VOID` ແລະ column ໂມຄະ.
+- ຫຼັງ `ISSUED`: trigger ປະຕິເສດການແກ້ທຸກ column, ຍົກເວັ້ນ:
+  - `status → VOID` ພ້ອມ column ໂມຄະ (`voided_by_id`, `void_reason`, `voided_at`);
+  - `pdf_file_key` ຕັ້ງໄດ້ **ຄັ້ງດຽວ** ຈາກ null → ຄ່າ (PDF ສ້າງຫຼັງອອກໃບເກັບເງິນ). ປ່ຽນ ຫຼື ລຶບຄ່າທີ່ມີແລ້ວ → ປະຕິເສດ.
+- DELETE ແລະ TRUNCATE ປະຕິເສດສະເໝີ.
 - ເວລາອອກໃບເກັບເງິນ **[D-25]**: ແນະນຳ ເມື່ອການຊຳລະຖືກຢືນຢັນ (ໂອນ/QR) ຫຼື ເມື່ອເກັບເງິນ COD.
 
 ---
@@ -457,7 +501,8 @@ stateDiagram-v2
   - `subject_type` ປັດຈຸບັນມີແຕ່ STAFF/CUSTOMER → ເພີ່ມ column `entity_type TEXT` + `entity_id uuid` ສຳລັບເອກະສານ (order, payment, …), ແລະ index (`entity_type`, `entity_id`, `at`).
 - ປະເພດ event ໃໝ່ (ຕົວຢ່າງ): `price.changed`, `price_import.submitted/approved/rejected`, `stock.adjustment.requested/approved/rejected/posted`,
   `stock.transfer`, `order.created/confirmed/cancelled/status_changed`, `payment.slip_uploaded/verified/rejected`, `payment.cod_collected`,
-  `shipment.shipped/delivered`, `quotation.created/sent/approved/accepted`, `invoice.issued/voided`, `company.price_group_changed`, `approval.decided`.
+  `shipment.shipped/delivered`, `quotation.created/sent/approved/accepted`, `invoice.issued/voided`, `company.price_group_changed`, `approval.decided`,
+  `fx_rate.set`, `discount_threshold.changed`.
 - `details` ບໍ່ມີຂໍ້ມູນລັບ: ບໍ່ມີລະຫັດຜ່ານ, token, ເລກບັນຊີເຕັມ, ຮູບສະລິບ.
 - ໝວດ: ເງິນ, ລາຄາ, ສິດ ແລະ ການອະນຸມັດ = `SECURITY`; ຂັ້ນຕອນ order/shipment = `OPERATIONAL`.
 - ACCOUNTANT (P1-01) ອ່ານ event ກ່ຽວກັບ payment/invoice ໄດ້.
@@ -468,9 +513,9 @@ stateDiagram-v2
 
 | ຫົວຂໍ້ | ສິ່ງທີ່ໃສ່ໄວ້ລ່ວງໜ້າ | ສິ່ງທີ່ບໍ່ເຮັດ |
 |---|---|---|
-| Credit terms | `companies.credit_limit_minor`, `credit_currency`, `payment_terms_days`; `invoices.due_date`; `approval_type = CREDIT_LIMIT` | ບໍ່ມີໜ້າຈໍ, ບໍ່ກວດວົງເງິນ, ບໍ່ມີລາຍງານໜີ້ |
+| Credit terms | `companies.credit_limit_minor`, `credit_currency`, `payment_terms_days`; `invoices.due_date`; `approval_type = CREDIT_LIMIT`. `quotations.payment_terms_text` (ເຊັ່ນ "Credit 30 days") ເປັນຂໍ້ຄວາມເທົ່ານັ້ນ | ບໍ່ມີໜ້າຈໍ, ບໍ່ກວດວົງເງິນ, ບໍ່ມີລາຍງານໜີ້ |
 | Purchase orders | `stock_movement_reason = PURCHASE_RECEIPT`; `ref_type = PURCHASE_RECEIPT`; `stock_movements.unit_cost_minor` | ບໍ່ມີ `suppliers`, `purchase_orders`, `goods_receipts` (MVP+) |
-| Cross-border | `orders.currency` ທຸກສະກຸນ; `invoices.fx_rate_micro`, `total_lak_minor`; ທີ່ຢູ່ມີ `country_code CHAR(2)` ຄ່າເລີ່ມ `LA` | ບໍ່ມີ incoterm, ພາສີ, ເອກະສານສົ່ງອອກ |
+| Cross-border | ທີ່ຢູ່ມີ `country_code CHAR(2)` ຄ່າເລີ່ມ `LA`. (ຫຼາຍສະກຸນເງິນ ແລະ ອັດຕາແລກປ່ຽນ **ບໍ່ແມ່ນ hook ແລ້ວ** — ສ້າງແທ້ໃນ MVP, ເບິ່ງ 3.3) | ບໍ່ມີ incoterm ແບບມີໂຄງສ້າງ (`delivery_terms_text` ເປັນຂໍ້ຄວາມເທົ່ານັ້ນ), ພາສີ, ເອກະສານສົ່ງອອກ |
 
 ---
 
@@ -625,7 +670,17 @@ erDiagram
     ORDERS ||--o| INVOICES : "billed by"
     INVOICES ||--|{ INVOICE_LINES : lists
     INVOICE_SEQUENCES ||--o{ INVOICES : numbers
+    QUOTATION_SEQUENCES ||--o{ QUOTATIONS : numbers
+    DISCOUNT_APPROVAL_THRESHOLDS ||--o{ QUOTATIONS : "limits discount"
+    EXCHANGE_RATES ||--o{ ORDERS : "converts at"
 
+    EXCHANGE_RATES {
+        uuid id PK
+        date rate_date
+        char base_currency "always LAK"
+        char quote_currency "THB USD"
+        bigint rate_micro
+    }
     ORDERS {
         uuid id PK
         string number UK
@@ -634,12 +689,15 @@ erDiagram
         uuid quotation_id FK
         string status
         string payment_status
-        char currency
+        char currency "LAK THB USD"
         bigint subtotal_minor
         bigint shipping_fee_minor
         int vat_rate_bp
         bigint vat_minor
         bigint total_minor
+        uuid fx_rate_id FK
+        bigint fx_rate_micro
+        bigint total_lak_minor
         string idempotency_key
     }
     ORDER_LINES {
@@ -651,6 +709,8 @@ erDiagram
         bigint qty_minor
         bigint unit_price_minor "snapshot"
         bigint line_total_minor
+        char source_currency
+        bigint source_unit_price_minor
     }
     PAYMENTS {
         uuid id PK
@@ -658,7 +718,7 @@ erDiagram
         string method "TRANSFER QR COD"
         string status
         bigint amount_minor
-        char currency
+        char currency "COD only LAK"
         uuid verified_by_id FK
     }
     INVOICES {
@@ -667,17 +727,30 @@ erDiagram
         uuid order_id FK
         string status "ISSUED VOID"
         string buyer_tax_id "snapshot"
+        char currency
         int vat_rate_bp
         bigint total_minor
+        bigint fx_rate_micro "required if not LAK"
+        bigint total_lak_minor
+        string pdf_file_key "set once"
     }
     QUOTATIONS {
         uuid id PK
-        string number
+        string number "NBL-Q-YYMM-NNN"
         int revision
         string status
-        date valid_until
+        char currency
+        date valid_until "default +60 days"
+        boolean prices_include_vat "default false"
+        string payment_terms_text
+        string delivery_terms_text
         bigint total_minor
         uuid approval_request_id FK
+    }
+    DISCOUNT_APPROVAL_THRESHOLDS {
+        uuid id PK
+        string role UK
+        int max_discount_bp
     }
 ```
 
@@ -750,65 +823,75 @@ erDiagram
 | P1-06 | `shipping_zones`, `shipping_zone_areas`, `shipping_rates`, `pickup_points`, `carriers` |
 | P2-01 | `categories`: `created_by_*`, ການເຊື່ອງ (`active`) |
 | P2-02 | `products` / `product_variants`: ຊື່ lo/th, `unit_id`, `weight_grams`, `cost_minor`, default variant, `created_by_*` |
-| P2-04 | `approval_requests`, `price_groups`, `price_group_prices` (ໃຊ້ໃນການ import ລາຄາ) |
+| P2-04 | `approval_requests`, `price_groups`, `price_group_prices` (ໃຊ້ໃນການ import ລາຄາ), `exchange_rates` (+ ໜ້າປ້ອນອັດຕາສຳລັບ Accountant) |
 | P2-05 | `warehouses`, `stock_movements`, `stock_balances`, `stock_adjustments`, `stock_adjustment_lines` (+ trigger) |
 | P3-01 | `companies`, `customers.company_id`, `customer_addresses` |
 | P3-02 | `carts`, `cart_items` |
 | P3-03 | `orders`, `order_lines`, `order_status_history`, `stock_reservations` |
 | P3-04 | `payments`, `payment_attachments`, `bank_accounts` |
 | P3-05 | `shipments` |
-| P3-06 | `rfqs`, `rfq_lines`, `quotations`, `quotation_lines` |
+| P3-06 | `rfqs`, `rfq_lines`, `quotations`, `quotation_lines`, `quotation_sequences`, `discount_approval_thresholds` (+ seed ຄ່າເລີ່ມ) |
 | P3-07 | `invoice_sequences`, `invoices`, `invoice_lines` (+ trigger) |
 
-ໝາຍເຫດ: P2-04 ຕ້ອງການ `approval_requests` ກ່ອນ P2-05, ຈຶ່ງສ້າງໃນ P2-04.
+ໝາຍເຫດ:
+- P2-04 ຕ້ອງການ `approval_requests` ກ່ອນ P2-05, ຈຶ່ງສ້າງໃນ P2-04.
+- `exchange_rates` ສ້າງໃນ P2-04 ເພື່ອໃຫ້ມີອັດຕາຈິງຫຼາຍອາທິດ ກ່ອນ checkout (P3-03) ແລະ ໃບສະເໜີລາຄາ (P3-06) ໃຊ້.
+- ໜ້າຈໍຕັ້ງ `discount_approval_thresholds` ແມ່ນສ່ວນໜຶ່ງຂອງ P3-06 (ແບບງ່າຍ: ຕາຕະລາງ ໜ້າທີ່ → %).
 
 ---
 
-## 17. ຄຳຖາມທີ່ເຈົ້າຕ້ອງຕັດສິນ
+## 17. ຜົນການຕັດສິນ (9 ທ.ວ 2026)
 
-ແຕ່ລະຂໍ້ມີຄຳແນະນຳ (✱). ຖ້າເຈົ້າເຫັນດີກັບຄຳແນະນຳ, ຕອບວ່າ "ຕາມຄຳແນະນຳ" ໄດ້. ກຳນົດຕັດສິນເລື່ອງ ກຸ່ມລາຄາ / VAT / ເລກໃບເກັບເງິນ ຕາມແຜນ ແມ່ນ **15 ມ.ກ 2027** (ແຕ່ຄວນຕອບ D-01…D-05 ກ່ອນ P2-04).
+ຕັດສິນໂດຍນັກພັດທະນາ, ອີງໃສ່ໃບສະເໜີລາຄາມາດຕະຖານ NBL-Q-2611-003. ຂໍ້ທີ່ໝາຍ **⏳ ຄ່າຊົ່ວຄາວ — ລໍຢືນຢັນ** ໃຊ້ຄ່ານີ້ໃນການພັດທະນາໄປກ່ອນ,
+ແຕ່ຕ້ອງອອກແບບໃຫ້ປ່ຽນໄດ້ງ່າຍ (ຕັ້ງຄ່າ ຫຼື ຂໍ້ມູນ, ບໍ່ hard-code). ຂໍ້ອື່ນ ✅ = ສຸດທ້າຍ.
 
 ### ເງິນ ແລະ ພາສີ
-| # | ຄຳຖາມ | ທາງເລືອກ | ✱ ແນະນຳ |
+| # | ຄຳຖາມ | ຜົນຕັດສິນ | ສະຖານະ |
 |---|---|---|---|
-| D-01 | Order ແລະ ໃບເກັບເງິນ ໃຊ້ສະກຸນເງິນໃດ? | (ກ) ກີບຢ່າງດຽວ · (ຂ) ລູກຄ້າເລືອກ LAK/THB/USD | (ກ) ກີບຢ່າງດຽວໃນ MVP; ລາຄາສິນຄ້າເກັບເປັນສະກຸນເດີມໄດ້ ແຕ່ແປງເປັນກີບຕອນສ້າງ order ແລະ ເກັບອັດຕາໄວ້ |
-| D-02 | ຖ້າແປງສະກຸນເງິນ: ອັດຕາແລກປ່ຽນມາຈາກໃສ ແລະ ໃຜອັບເດດ? | ອັດຕາທະນາຄານ ຄົນປ້ອນ ທຸກມື້ / ຄົງທີ່ຕໍ່ອາທິດ | Accountant ປ້ອນທຸກມື້; order ເກັບ `fx_rate_micro` ໄວ້ |
-| D-03 | ລາຄາທີ່ສະແດງ ລວມ VAT ແລ້ວ ຫຼື ຍັງ? ອັດຕາ VAT ເທົ່າໃດ? ມີສິນຄ້າຍົກເວັ້ນ VAT ບໍ່? | ລວມ / ບໍ່ລວມ | ສອບຖາມນັກບັນຊີ; ແບບຮອງຮັບທັງສອງ (`prices_include_vat`) |
-| D-04 | ປັດເສດ VAT ຕໍ່ແຖວ ຫຼື ຕໍ່ໃບ? | ຕໍ່ແຖວ / ຕໍ່ໃບ | ຕໍ່ໃບ (ຄິດ VAT ຈາກຍອດລວມ) |
-| D-05 | ຮູບແບບເລກໃບເກັບເງິນ? ເລີ່ມໃໝ່ທຸກປີບໍ? ຕ້ອງການຊຸດເລກແຍກຕາມສາຂາບໍ? | | `INV-YYYY-000001`, ເລີ່ມໃໝ່ທຸກປີ, ຊຸດດຽວ |
+| D-01 | ສະກຸນເງິນຂອງ order / ໃບສະເໜີລາຄາ / ໃບເກັບເງິນ | ເອກະສານໜຶ່ງມີສະກຸນດຽວ; ເລືອກໄດ້ LAK / THB / USD (ລູກຄ້າ ຫຼື ພະນັກງານ). ລາຄາຕົ້ນທາງສະກຸນອື່ນ → server ແປງຕອນ checkout ດ້ວຍອັດຕາຂອງມື້ນັ້ນ, ເກັບ `fx_rate_micro` + ສະກຸນຕົ້ນທາງ ໃນ order ແລະ order_lines. Cart ສະແດງຕາມສະກຸນທີ່ເລືອກ (ຄິດໃໝ່ທຸກຄັ້ງ). | ✅ |
+| D-02 | ອັດຕາແລກປ່ຽນ | Table `exchange_rates` (base LAK, ຕໍ່ມື້, `rate_micro`), Accountant ປ້ອນ, ມີ audit. ມື້ນັ້ນບໍ່ມີອັດຕາ → checkout THB/USD ບໍ່ໄດ້ (LAK ໄດ້ສະເໝີ). ໃບເກັບເງິນທີ່ບໍ່ແມ່ນ LAK ເກັບ `fx_rate_micro` + `total_lak_minor` (ບໍ່ແມ່ນ hook). ສ້າງໃນ P2-04. | ✅ |
+| D-03 | ລາຄາລວມ VAT ບໍ? ອັດຕາ VAT? ສິນຄ້າຍົກເວັ້ນ? | ຄ່າເລີ່ມ: ລາຄາ **ບໍ່ລວມ** VAT (`prices_include_vat = false`). ອັດຕາ VAT ແລະ ລາຍການສິນຄ້າຍົກເວັ້ນ: ລໍນັກບັນຊີ ພາຍໃນ 15 ມ.ກ 2027. | ⏳ ຄ່າຊົ່ວຄາວ — ລໍຢືນຢັນ |
+| D-04 | ປັດເສດ VAT | ຕໍ່ໃບ (ຄິດ VAT ຈາກຍອດລວມ) | ✅ |
+| D-05 | ເລກໃບເກັບເງິນ | `INV-YYYY-000001`, ເລີ່ມໃໝ່ທຸກປີ, ຊຸດດຽວ. ລໍນັກບັນຊີ ພາຍໃນ 15 ມ.ກ 2027. | ⏳ ຄ່າຊົ່ວຄາວ — ລໍຢືນຢັນ |
+| — | ເລກໃບສະເໜີລາຄາ | `NBL-Q-YYMM-NNN` ຕາມແບບຟອມບໍລິສັດ, ເລີ່ມນັບໃໝ່ທຸກເດືອນ (`quotation_sequences`). | ✅ |
 
 ### ກຸ່ມລາຄາ ແລະ ລູກຄ້າ
-| # | ຄຳຖາມ | ທາງເລືອກ | ✱ ແນະນຳ |
+| # | ຄຳຖາມ | ຜົນຕັດສິນ | ສະຖານະ |
 |---|---|---|---|
-| D-06 | ກຸ່ມລູກຄ້າ ແລະ ກຸ່ມລາຄາ ເປັນອັນດຽວກັນບໍ? | ອັນດຽວ / ແຍກ | ອັນດຽວ (`price_groups`) |
-| D-07 | ກຸ່ມລາຄາ ຕັ້ງໃຫ້ບໍລິສັດ ຫຼື ໃຫ້ລູກຄ້າແຕ່ລະຄົນ? | ບໍລິສັດ / ຄົນ | ບໍລິສັດ |
-| D-08 | ໃຜຕັ້ງ/ປ່ຽນກຸ່ມລາຄາຂອງບໍລິສັດ? | Manager+ / Admin+ | Admin+ (ຜົນກະທົບເລື່ອງເງິນ), Manager ຂໍຜ່ານ approval |
-| D-09 | ຕ້ອງການລາຄາຂັ້ນໄດ (ຊື້ຫຼາຍ ຖືກກວ່າ) ໃນ MVP ບໍ? | ມີ / ບໍ່ມີ | ບໍ່ມີ (column ມີໄວ້ແລ້ວ) |
-| D-16 | ຮັບລູກຄ້າທົ່ວໄປ (B2C, ບໍ່ມີບໍລິສັດ) ບໍ? ຕ້ອງອະນຸມັດກ່ອນສັ່ງຊື້ບໍ? | | ຮັບ; ໃຊ້ກຸ່ມ default; ຍັງຕ້ອງອະນຸມັດ (ຄືກັບ Phase 1E) |
-| D-17 | ເລກປະຈຳຕົວຜູ້ເສຍອາກອນ ຈຳເປັນສຳລັບບໍລິສັດບໍ? | ຈຳເປັນ / ທາງເລືອກ | ທາງເລືອກ ແຕ່ຈຳເປັນກ່ອນອອກໃບເກັບເງິນ VAT ໃນນາມບໍລິສັດ |
+| D-06 | ກຸ່ມລູກຄ້າ = ກຸ່ມລາຄາ? | ອັນດຽວກັນ (`price_groups`) | ✅ |
+| D-07 | ກຸ່ມລາຄາ ຕັ້ງໃຫ້ໃຜ? | ບໍລິສັດ | ✅ |
+| D-08 | ໃຜຕັ້ງ/ປ່ຽນກຸ່ມລາຄາຂອງບໍລິສັດ? | Admin+; Manager ຂໍຜ່ານ approval | ✅ |
+| D-09 | ລາຄາຂັ້ນໄດ ໃນ MVP? | ບໍ່ມີ (column `min_qty_minor` ມີໄວ້) | ✅ |
+| D-16 | ລູກຄ້າທົ່ວໄປ (B2C)? | ຮັບ; ກຸ່ມ default; ຕ້ອງອະນຸມັດກ່ອນ (ຄືກັບ Phase 1E) | ✅ |
+| D-17 | ເລກຜູ້ເສຍອາກອນ ຈຳເປັນບໍ? | ທາງເລືອກ, ແຕ່ຈຳເປັນກ່ອນອອກໃບເກັບເງິນ VAT ໃນນາມບໍລິສັດ | ✅ |
 
 ### ສະຕັອກ
-| # | ຄຳຖາມ | ທາງເລືອກ | ✱ ແນະນຳ |
+| # | ຄຳຖາມ | ຜົນຕັດສິນ | ສະຖານະ |
 |---|---|---|---|
-| D-10 | ເກນ 1,000,000 ກີບ ຄິດຈາກລາຄາທຶນ ຫຼື ລາຄາຂາຍ? | ທຶນ (ຕ້ອງປ້ອນ `cost_minor`) / ຂາຍ | ລາຄາທຶນ ຖ້າທີມຂໍ້ມູນມີ; ບໍ່ດັ່ງນັ້ນ ລາຄາຂາຍ default ໄປກ່ອນ |
-| D-11 | ມີຈັກສາງ ຕອນເປີດ? ສາຂາ = ຈຸດຮັບເອງ ບໍ? | | ສາງດຽວ; ຈຸດຮັບເອງ ແຍກ table |
-| D-12 | ຈອງສະຕັອກເມື່ອໃດ? ໝົດອາຍຸບໍ? | ຕອນສ້າງ order / ຕອນຈ່າຍເງິນ | ຕອນສ້າງ order; ໂອນ/QR ບໍ່ສົ່ງສະລິບພາຍໃນ 48 ຊມ → ຍົກເລີກອັດຕະໂນມັດ |
-| D-13 | ອະນຸຍາດສະຕັອກຕິດລົບບໍ? ສັ່ງສິນຄ້າທີ່ໝົດໄດ້ບໍ (backorder)? | | ບໍ່ອະນຸຍາດ; ສິນຄ້າໝົດ → RFQ ເທົ່ານັ້ນ |
-| D-20 | ມີສິນຄ້າຂາຍເປັນເສດສ່ວນ (ແມັດ, ກິໂລ) ບໍ? | | ມີ (ສາຍໄຟ) → ໃຊ້ `qty_minor` + `decimals` ຂອງຫົວໜ່ວຍ |
+| D-10 | ເກນ 1,000,000 ກີບ ຄິດຈາກ? | ລາຄາທຶນ ຖ້າທີມຂໍ້ມູນມີ; ບໍ່ດັ່ງນັ້ນ ລາຄາຂາຍ default ໄປກ່ອນ | ✅ |
+| D-11 | ຈຳນວນສາງ ຕອນເປີດ | ສາງດຽວ; ຈຸດຮັບເອງ ແຍກ table | ✅ |
+| D-12 | ຈອງສະຕັອກເມື່ອໃດ? | ຕອນສ້າງ order; ໂອນ/QR ບໍ່ສົ່ງສະລິບພາຍໃນ 48 ຊມ → ຍົກເລີກອັດຕະໂນມັດ | ✅ |
+| D-13 | ສະຕັອກຕິດລົບ / backorder | ບໍ່ອະນຸຍາດ; ສິນຄ້າໝົດ → RFQ ເທົ່ານັ້ນ | ✅ |
+| D-20 | ຂາຍເປັນເສດສ່ວນ (ແມັດ, ກິໂລ) | ມີ → `qty_minor` + `decimals` ຂອງຫົວໜ່ວຍ | ✅ |
 
 ### ການຂາຍ ແລະ ການຊຳລະ
-| # | ຄຳຖາມ | ທາງເລືອກ | ✱ ແນະນຳ |
+| # | ຄຳຖາມ | ຜົນຕັດສິນ | ສະຖານະ |
 |---|---|---|---|
-| D-14 | ໃບສະເໜີລາຄາມີອາຍຸຈັກມື້ (ຄ່າເລີ່ມ)? | 7 / 15 / 30 | 15 ມື້ |
-| D-15 | ເກນສ່ວນຫຼຸດທີ່ຕ້ອງອະນຸມັດ ຕາມໜ້າທີ່? | | Sales ≤ 5%, Manager ≤ 10%, ສູງກວ່ານັ້ນ Admin |
-| D-22 | COD: ໃຜບັນທຶກວ່າເກັບເງິນແລ້ວ ແລະ ໃຜຢືນຢັນ? | | ພະນັກງານສົ່ງ/ສາງ ບັນທຶກ `COLLECTED`; Accountant ຢືນຢັນ `VERIFIED` ເມື່ອເງິນເຂົ້າບັນຊີ |
-| D-23 | QR: ຮູບ QR ຄົງທີ່ ຫຼື QR ທີ່ມີຈຳນວນເງິນ (ຕ້ອງເຊື່ອມທະນາຄານ)? | | ຄົງທີ່ ໃນ MVP (ລໍຜົນສະໝັກກັບທະນາຄານ 11 ທ.ວ) |
-| D-24 | ອະນຸຍາດຈ່າຍບາງສ່ວນ (ມັດຈຳ) ບໍ? | | ບໍ່ ໃນ MVP (ແຕ່ table ຮອງຮັບ) |
-| D-25 | ອອກໃບເກັບເງິນເມື່ອໃດ? | ຕອນຢືນຢັນການຊຳລະ / ຕອນສົ່ງສິນຄ້າ / ຄົນກົດເອງ | ຕອນຢືນຢັນການຊຳລະ; COD ຕອນເກັບເງິນ |
+| D-14 | ອາຍຸໃບສະເໜີລາຄາ | ຄ່າເລີ່ມ 60 ມື້, ແກ້ໄດ້ຕໍ່ໃບ | ✅ |
+| D-15 | ເກນສ່ວນຫຼຸດທີ່ຕ້ອງອະນຸມັດ | ຄ່າເລີ່ມ Sales ≤ 5%, Manager ≤ 10%, ສູງກວ່ານັ້ນ Admin — ເກັບໃນ `discount_approval_thresholds` (ຕັ້ງຄ່າໄດ້, ບໍ່ hard-code). ລໍຜູ້ບໍລິຫານຢືນຢັນ. | ⏳ ຄ່າຊົ່ວຄາວ — ລໍຢືນຢັນ |
+| D-22 | COD | ຮັບເປັນ LAK ເທົ່ານັ້ນ ໃນ MVP (order THB/USD ເລືອກ COD ບໍ່ໄດ້). ພະນັກງານສົ່ງ/ສາງ ບັນທຶກ `COLLECTED`; Accountant ຢືນຢັນ `VERIFIED`. ລໍຜູ້ບໍລິຫານຢືນຢັນ. | ⏳ ຄ່າຊົ່ວຄາວ — ລໍຢືນຢັນ |
+| D-23 | QR | QR ຄົງທີ່ ໃນ MVP. `bank_accounts` ມີ `currency`; ສະແດງສະເພາະບັນຊີ/QR ທີ່ສະກຸນກົງກັບ order. ບໍ່ມີ QR ສຳລັບສະກຸນນັ້ນ → ໂອນ + ອັບໂຫຼດສະລິບ. | ✅ |
+| D-24 | ຈ່າຍບາງສ່ວນ (ມັດຈຳ) | ບໍ່ ໃນ MVP (table ຮອງຮັບ) | ✅ |
+| D-25 | ອອກໃບເກັບເງິນເມື່ອໃດ? | ຕອນຢືນຢັນການຊຳລະ; COD ຕອນເກັບເງິນ. `pdf_file_key` ຕັ້ງໄດ້ຄັ້ງດຽວຫຼັງ `ISSUED`. | ✅ |
+| — | ເງື່ອນໄຂໃນໃບສະເໜີລາຄາ | `payment_terms_text`, `delivery_terms_text`, `scope_text`, `inclusions_text`, `exclusions_text` ເປັນຂໍ້ຄວາມເທົ່ານັ້ນ; ບໍ່ມີລະບົບ credit ໃນ MVP. | ✅ |
 
 ### ສິນຄ້າ ແລະ ການຂົນສົ່ງ
-| # | ຄຳຖາມ | ທາງເລືອກ | ✱ ແນະນຳ |
+| # | ຄຳຖາມ | ຜົນຕັດສິນ | ສະຖານະ |
 |---|---|---|---|
-| D-18 | ຄ່າສົ່ງ ຄິດຕາມເຂດຢ່າງດຽວ ຫຼື ເຂດ + ນ້ຳໜັກ? | | ເຂດຢ່າງດຽວໃນ MVP (ສິນຄ້າໃຫຍ່ → RFQ); column ນ້ຳໜັກມີໄວ້ |
-| D-19 | ທຸກສິນຄ້າຕ້ອງມີ variant ຢ່າງໜ້ອຍໜຶ່ງ (default variant)? | | ແມ່ນ |
-| D-21 | ລາຍຊື່ ແຂວງ/ເມືອງ/ບ້ານ ເອົາມາຈາກໃສ? | | ຂໍຈາກທີມ ຫຼື ແຫຼ່ງທາງການ; ຖ້າບ້ານຍັງບໍ່ພ້ອມ → ເປີດດ້ວຍ ແຂວງ/ເມືອງ ແລະ ບ້ານເປັນຂໍ້ຄວາມ |
+| D-18 | ຄ່າສົ່ງ | ຕາມເຂດຢ່າງດຽວ ໃນ MVP (ສິນຄ້າໃຫຍ່ → RFQ); column ນ້ຳໜັກມີໄວ້ | ✅ |
+| D-19 | default variant | ທຸກສິນຄ້າມີ variant ຢ່າງໜ້ອຍໜຶ່ງ | ✅ |
+| D-21 | ລາຍຊື່ ແຂວງ/ເມືອງ/ບ້ານ | ຂໍຈາກທີມ ຫຼື ແຫຼ່ງທາງການ; ບ້ານຍັງບໍ່ພ້ອມ → ເປີດດ້ວຍ ແຂວງ/ເມືອງ ແລະ ບ້ານເປັນຂໍ້ຄວາມ | ✅ |
+
+### ສິ່ງທີ່ຍັງຄ້າງ (ກຳນົດ)
+- **D-03, D-05:** ນັກບັນຊີຢືນຢັນ ອັດຕາ VAT, ສິນຄ້າຍົກເວັ້ນ ແລະ ຮູບແບບເລກໃບເກັບເງິນ — ພາຍໃນ **15 ມ.ກ 2027** (ກ່ອນ P3-07).
+- **D-15, D-22:** ຜູ້ບໍລິຫານຢືນຢັນ ເກນສ່ວນຫຼຸດ ແລະ ກົດ COD — ກ່ອນ P3-04 / P3-06 (ເລີ່ມ ກ.ພ 2027).

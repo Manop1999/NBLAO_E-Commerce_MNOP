@@ -15,7 +15,7 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 |---|---|---|---|---|
 | P0-01 | Add plan docs (`CLAUDE.md`, `docs/plan/`) to the repo | 0.1 | ✅ | Committed on `p0/P0-01-plan-docs` (8 Dec). |
 | P0-02 | Review and merge Phase 1E (`feature/phase-1e-auth`, PR #5, 19 commits ahead of `main`) | 1 | ✅ | PR #5 merged 5 Nov; local `main` pulled 8 Dec. All CI checks pass on Windows: frontend 171/171, server 158/158, `test:db` 108/108, tsc + build OK. |
-| P0-03 | Data model design for the MVP (`docs/design/data-model-mvp.md`) | 1.5 | 🔄 | Draft written on `p0/P0-03-data-model` (8 Dec); waits for developer approval and decisions D-01…D-25. |
+| P0-03 | Data model design for the MVP (`docs/design/data-model-mvp.md`) | 1.5 | ✅ | Approved 9 Dec with 4 provisional decisions awaiting confirmation: D-03 VAT and D-05 invoice numbering (accountant, by 15 Jan); D-15 discount thresholds and D-22 COD in LAK only (management). |
 | P0-04 | Spike: Lao search in PostgreSQL | 0.5 | ⬜ | |
 | P0-05 | Spike: Lao PDF (quotation/invoice) | 0.5 | ⬜ | |
 | P0-06 | Phase 0 checkpoint note | 0.1 | ⬜ | |
