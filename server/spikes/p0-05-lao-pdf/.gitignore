@@ -1,0 +1,4 @@
+# Downloaded fonts (OFL; fetched and hash-checked by fetch-fonts.mjs) and every generated file.
+fonts/
+out/
+node_modules/
