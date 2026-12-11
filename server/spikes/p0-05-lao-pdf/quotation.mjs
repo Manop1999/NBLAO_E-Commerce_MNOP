@@ -15,7 +15,7 @@ export const OUT = path.join(ROOT, 'out')
 export const company = {
   name: 'NB LAO SOLE LIMITED COMPANY',
   tagline: 'Engineering · Industrial · Energy Solutions',
-  email: 'somdeth@nblao-service.com',
+  email: 'info@nblao.com',
   phone: '(+856 20) 9853 9694',
 }
 

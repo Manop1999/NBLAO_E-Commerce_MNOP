@@ -17,8 +17,8 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | P0-02 | Review and merge Phase 1E (`feature/phase-1e-auth`, PR #5, 19 commits ahead of `main`) | 1 | ✅ | PR #5 merged 5 Nov; local `main` pulled 8 Dec. All CI checks pass on Windows: frontend 171/171, server 158/158, `test:db` 108/108, tsc + build OK. |
 | P0-03 | Data model design for the MVP (`docs/design/data-model-mvp.md`) | 1.5 | ✅ | Approved 9 Dec with 4 provisional decisions awaiting confirmation: D-03 VAT and D-05 invoice numbering (accountant, by 15 Jan); D-15 discount thresholds and D-22 COD in LAK only (management). |
 | P0-04 | Spike: Lao search in PostgreSQL | 0.5 | ✅ | Decision in `docs/design/spikes.md`: normalised text + `pg_trgm` (substring → no tone marks → similarity 0.3, configurable), 40/40 found, p95 ≤ 26 ms for normal queries at 10k; needs a UTF-8 `LC_CTYPE`; aliases for loanword spellings. |
-| P0-05 | Spike: Lao PDF (quotation/invoice) | 0.5 | ✅ | HTML→PDF with Chromium recommended (pdfkit + Segmenter + OpenType as fallback); Phetsarath OFL has no Latin glyphs, Sarabun for Thai/Latin. Samples in `docs/design/samples/p0-05/`; developer still to copy-test by hand. |
-| P0-06 | Phase 0 checkpoint note | 0.1 | ⬜ | |
+| P0-05 | Spike: Lao PDF (quotation/invoice) | 0.5 | ✅ | Confirmed 11 Dec: HTML→PDF with Chromium is the main approach, pdfkit + Segmenter + OpenType (B3) the fallback. Phetsarath OFL has no Latin glyphs, so Sarabun covers Thai/Latin. Samples in `docs/design/samples/p0-05/` (email fixed to info@nblao.com); developer checked them. |
+| P0-06 | Phase 0 checkpoint note | 0.1 | ✅ | `docs/plan/checkpoints/phase-0.md`: checkpoint passed on time; open items D-03, D-05, D-15, D-22; risks: production DB locale, Chromium size/RAM. Phase 0 branches still need merging into `main` before P1-01. |
 
 **P0-02 · Done when:**
 - All checks in `CLAUDE.md` pass, including `test:db`.
@@ -115,7 +115,7 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | P3-03 | Checkout: address (master data), shipping fee, order creation, stock reservation, idempotency | 3 | ⬜ | |
 | P3-04 | Payment: bank transfer / QR slip upload → Accountant verifies → paid; COD | 2.5 | ⬜ | |
 | P3-05 | Order admin flow: confirm, pack, ship, tracking number, cancel (stock returns via the ledger) | 2 | ⬜ | |
-| P3-06 | RFQ → quotation in Admin → quotation PDF (Lao/English) → convert to order | 2.5 | ⬜ | Discount approval thresholds apply. |
+| P3-06 | RFQ → quotation in Admin → quotation PDF (Lao/English) → convert to order; Excel (.xlsx) export of a quotation (read-only) | 2.5 | ⬜ | Discount approval thresholds apply. Adds `company_profile` (seller details, Admin settings page, audited, snapshotted on each quotation). Edit in DRAFT only; after SENT an edit is a new revision. PDF by Chromium (P0-05). |
 | P3-07 | Invoice PDF with numbering + VAT | 1.5 | ⬜ | Cut list #5: HTML print page. |
 | P3-08 | Emails: order confirmation + status changes | 1 | ⬜ | Cut list #1: keep only the confirmation. |
 | P3-09 | Basic SEO: page titles, descriptions, sitemap | 0.5 | ⬜ | |
@@ -143,3 +143,4 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 - Marketing / System Admin roles + custom role builder
 - Email templates
 - Import rollback
+- Import quotation lines from Excel into a draft quotation (export only at launch, P3-06)

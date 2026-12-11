@@ -1,6 +1,7 @@
 # ແບບຖານຂໍ້ມູນ MVP (P0-03)
 
 **ສະຖານະ:** ອະນຸມັດແລ້ວ 9 ທ.ວ 2026, ມີ 4 ຂໍ້ເປັນຄ່າຊົ່ວຄາວ ລໍຢືນຢັນ (D-03, D-05, D-15, D-22 — ເບິ່ງພາກ 17).
+ເພີ່ມ 11 ທ.ວ 2026 (ຫຼັງ P0-05): `company_profile` (5.1), ກົດການແກ້ໃບສະເໜີລາຄາ (8.2), Export Excel ຂອງໃບສະເໜີລາຄາ (8.4) — ເບິ່ງ D-26…D-29.
 **ອີງໃສ່:** ໃບສະເໜີລາຄາມາດຕະຖານຂອງບໍລິສັດ NBL-Q-2611-003 (THB, ອາຍຸ 60 ມື້, ລາຄາບໍ່ລວມ VAT, Credit 30 days, DDP site).
 **ຂອບເຂດ:** ຕາມ [`docs/plan/tasks.md`](../plan/tasks.md) ວຽກ P0-03.
 **ສິ່ງທີ່ເອກະສານນີ້ບໍ່ເຮັດ:** ບໍ່ແກ້ `server/prisma/schema.prisma`, ບໍ່ສ້າງ migration, ບໍ່ແກ້ໂຄ້ດ.
@@ -193,6 +194,34 @@ tasks.md ລະບຸ "customer groups and price groups". ແນະນຳ: **ໃ
 - ແຫຼ່ງຂໍ້ມູນ: ລາຍຊື່ທາງການ ຂອງ ແຂວງ/ເມືອງ/ບ້ານ (seed ໃນ P1-05). ບ້ານມີຫຼາຍພັນ → seed ຈາກໄຟລ໌ CSV ດ້ວຍ `src/csv/parse.ts`. **[D-21]**
 - ຂໍ້ມູນຫຼັກ ອ່ານໄດ້ທຸກຄົນ (API ສາທາລະນະ); ແກ້ໄດ້ສະເພາະ Admin.
 
+### 5.1 ຂໍ້ມູນບໍລິສັດຜູ້ຂາຍ (`company_profile`) **[D-26]**
+ຂໍ້ມູນຂອງ NB LAO ທີ່ພິມໃນ header, footer ແລະ ບ່ອນລາຍເຊັນ ຂອງໃບສະເໜີລາຄາ ແລະ ໃບເກັບເງິນ. ບໍ່ຂຽນຕາຍໃນ template ຫຼື ໂຄ້ດ.
+(ຢ່າສັບສົນກັບ `companies` ໃນພາກ 4 ຊຶ່ງແມ່ນບໍລິສັດ **ລູກຄ້າ**.)
+
+＋ `company_profile` (ມີແຖວດຽວ)
+
+| Column | ໝາຍເຫດ |
+|---|---|
+| `id` | uuid PK + `singleton BOOLEAN NOT NULL DEFAULT true` UNIQUE, CHECK (`singleton`) → ມີໄດ້ແຖວດຽວ |
+| `legal_name_en`, `legal_name_lo` | ເຊັ່ນ "NB LAO SOLE LIMITED COMPANY" |
+| `tagline` | ເຊັ່ນ "Engineering · Industrial · Energy Solutions" |
+| `email` | ຄ່າເລີ່ມ (seed) **`info@nblao.com`** |
+| `phone` | ເຊັ່ນ "(+856 20) 9853 9694" |
+| `address_lo`, `address_en` | ຂໍ້ຄວາມ (ບໍ່ຜູກກັບ master data ເພາະພິມຕາມທີ່ຂຽນ) |
+| `tax_id` | ເລກປະຈຳຕົວຜູ້ເສຍອາກອນ; ຈຳເປັນກ່ອນອອກໃບເກັບເງິນ VAT (server ກວດ, ບໍ່ແມ່ນ NOT NULL ເພື່ອໃຫ້ seed ໄດ້ກ່ອນ) |
+| `signatory_name`, `signatory_title` | ຜູ້ເຊັນ ແລະ ຕຳແໜ່ງ ໃນບ່ອນ "ຜູ້ອະນຸມັດ" |
+| `logo_file_key` | ໄຟລ໌ໃນ object storage (P2-03). ອັບໂຫຼດໂລໂກ້ໃໝ່ = key ໃໝ່; **ບໍ່ລຶບ ຫຼື ຂຽນທັບ** ໄຟລ໌ເກົ່າ ເພາະເອກະສານເກົ່າອ້າງເຖິງ |
+| `version` | `INT`, +1 ທຸກຄັ້ງທີ່ແກ້; ໃຊ້ກັນການແກ້ທັບກັນ (`WHERE version = <ເກົ່າ>`) ແລະ ບອກວ່າເອກະສານໃຊ້ສະບັບໃດ |
+| `updated_at`, `updated_by_id` | |
+
+- **ໃຜແກ້:** Admin+ (SUPER_ADMIN, ADMIN) ໃນໜ້າ Admin › ຕັ້ງຄ່າ › ຂໍ້ມູນບໍລິສັດ. Permission ໃໝ່ `company_profile.edit`
+  (ບໍ່ໃຊ້ `settings.write` ທີ່ມີຢູ່ ເພາະມັນເປັນຂອງ SUPER_ADMIN ເທົ່ານັ້ນ). ທຸກຄົນທີ່ເຂົ້າ Admin ອ່ານໄດ້.
+- **Audit:** ທຸກການແກ້ຂຽນ `company_profile.changed` (ໝວດ `SECURITY`, ເພາະເປັນຂໍ້ມູນຜູ້ຂາຍໃນເອກະສານທາງການ) ພ້ອມ column ທີ່ປ່ຽນ, ຄ່າເກົ່າ ແລະ ຄ່າໃໝ່, `version`.
+- **Snapshot:** ຕອນ **ສ້າງ** ໃບສະເໜີລາຄາ (ແຕ່ລະ revision) ແລະ ຕອນ **ອອກ** ໃບເກັບເງິນ, server ສຳເນົາຄ່າປັດຈຸບັນໃສ່ເອກະສານ (ເບິ່ງ 8.2 ແລະ 12).
+  PDF ແລະ Excel ໃຊ້ຄ່າ snapshot ເທົ່ານັ້ນ; ແກ້ `company_profile` ພາຍຫຼັງ ບໍ່ປ່ຽນເອກະສານເກົ່າ.
+  ໃບສະເໜີລາຄາ `DRAFT` ມີປຸ່ມ "ໃຊ້ຂໍ້ມູນບໍລິສັດລ່າສຸດ" (ສຳເນົາໃໝ່) ກ່ອນສົ່ງ.
+- **Seed (migration):** ຂໍ້ມູນໃນ header ຂອງ PDF ຕົວຢ່າງ P0-05 (email `info@nblao.com`). `tax_id`, ທີ່ຢູ່, ຜູ້ເຊັນ: ໃຫ້ Admin ປ້ອນ ກ່ອນສົ່ງເອກະສານທຳອິດ.
+
 ---
 
 ## 6. ສະຕັອກ (stock ledger)
@@ -304,9 +333,11 @@ Enum `stock_movement_reason`:
 
 | Column | ໝາຍເຫດ |
 |---|---|
-| `number`, `revision` | ຮູບແບບ `NBL-Q-YYMM-NNN` (ເຊັ່ນ `NBL-Q-2611-003`), ເລີ່ມນັບໃໝ່ທຸກເດືອນ. Unique (`number`, `revision`). ແກ້ຫຼັງສົ່ງ = revision ໃໝ່ (ເລກດຽວກັນ), ອັນເກົ່າ → `SUPERSEDED` |
+| `number`, `revision` | ຮູບແບບ `NBL-Q-YYMM-NNN` (ເຊັ່ນ `NBL-Q-2611-003`), ເລີ່ມນັບໃໝ່ທຸກເດືອນ. Unique (`number`, `revision`). ແກ້ຫຼັງສົ່ງ = revision ໃໝ່ (ເລກດຽວກັນ), ອັນເກົ່າ → `SUPERSEDED` ຕອນ revision ໃໝ່ຖືກສົ່ງ (ເບິ່ງ "ການແກ້ໃບສະເໜີລາຄາ") |
 | `rfq_id?` | ສ້າງຈາກ RFQ ຫຼື ສ້າງເອງ |
+| `previous_revision_id?` | revision ກ່ອນໜ້າ (null ສຳລັບ revision 0) |
 | `customer_id`, `company_id`, buyer snapshot (`buyer_name`, `buyer_tax_id`, `buyer_address_text`) | |
+| ຜູ້ຂາຍ snapshot: `seller_snapshot` (jsonb: ຊື່, tagline, email, ເບີໂທ, ທີ່ຢູ່, ເລກຜູ້ເສຍອາກອນ, ຜູ້ເຊັນ + ຕຳແໜ່ງ, `logo_file_key`), `company_profile_version` | ສຳເນົາຈາກ `company_profile` ຕອນສ້າງ (5.1) **[D-26]** |
 | `currency` | LAK / THB / USD ຕາມທີ່ພະນັກງານເລືອກ; ຖ້າແປງຈາກລາຄາຕົ້ນທາງ ເກັບ `fx_rate_micro` (ຄືກັບ order) |
 | `status` | `DRAFT` / `PENDING_APPROVAL` / `APPROVED` / `SENT` / `ACCEPTED` / `REJECTED` / `EXPIRED` / `SUPERSEDED` / `CANCELLED` |
 | `valid_until` | ຄ່າເລີ່ມ = ວັນອອກ + 60 ມື້; ແກ້ໄດ້ຕໍ່ໃບ **[D-14]** |
@@ -332,10 +363,32 @@ Enum `stock_movement_reason`:
 - ແກ້ໄດ້ສະເພາະ Admin+ ພ້ອມ audit event `discount_threshold.changed`.
 - ສ່ວນຫຼຸດເກີນເກນຂອງຜູ້ສ້າງ → `approval_requests` (`QUOTATION_DISCOUNT`), `required_role` = ໜ້າທີ່ຕ່ຳສຸດທີ່ເກນພໍ.
 
+**ການແກ້ໃບສະເໜີລາຄາ** **[D-27]**
+- **`DRAFT`:** ແກ້ໄດ້ທຸກຢ່າງໃນລະບົບ (ລາຍການ, ລາຄາ, ສ່ວນຫຼຸດ, ເງື່ອນໄຂ, ອາຍຸ) ໂດຍຜູ້ທີ່ມີ `quotes.write` ໃນຂອບເຂດຂອງຕົນ. ຄິດຍອດໃໝ່ທຸກຄັ້ງໃນ server.
+- **`PENDING_APPROVAL` / `APPROVED`:** ແກ້ບໍ່ໄດ້ໂດຍກົງ. "ກັບໄປແກ້" → `DRAFT`; ຄຳຂໍອະນຸມັດທີ່ຄ້າງ → `CANCELLED`;
+  ຖ້າຫຼັງແກ້ ສ່ວນຫຼຸດຍັງເກີນເກນ ຕ້ອງຂໍອະນຸມັດໃໝ່ (ການອະນຸມັດເກົ່າບໍ່ໃຊ້ກັບເນື້ອໃນໃໝ່).
+- **`SENT` ແລະ ຫຼັງຈາກນັ້ນ:** ເນື້ອໃນ **ແກ້ບໍ່ໄດ້**. ການແກ້ = **revision ໃໝ່**:
+  - ສ້າງແຖວໃໝ່ ເລກດຽວກັນ, `revision + 1`, `previous_revision_id` = ອັນເກົ່າ, `status = DRAFT`, ສຳເນົາລາຍການທັງໝົດ, snapshot ຜູ້ຂາຍ ຈາກ `company_profile` ປັດຈຸບັນ.
+  - ເລກທີ່ສະແດງ: `NBL-Q-2612-001` (revision 0), `NBL-Q-2612-001 Rev.1`, … (ຮູບແບບການສະແດງ ຕັດສິນໃນ P3-06).
+  - ອັນເກົ່າ → `SUPERSEDED` **ຕອນ revision ໃໝ່ຖືກສົ່ງ** (ບໍ່ແມ່ນຕອນສ້າງຮ່າງ), ເພື່ອໃຫ້ໃບທີ່ລູກຄ້າຖືຢູ່ ຍັງໃຊ້ໄດ້ ຈົນກວ່າຈະໄດ້ໃບໃໝ່.
+  - ມີ revision `DRAFT` ທີ່ເປີດຢູ່ໄດ້ ບໍ່ເກີນໜຶ່ງ ຕໍ່ເລກ (partial unique index ເທິງ `number` WHERE `status = 'DRAFT'`).
+  - ໃບທີ່ `ACCEPTED` (ປ່ຽນເປັນ order ແລ້ວ) ອອກ revision ໃໝ່ບໍ່ໄດ້.
+- **ບັງຄັບໃນຖານຂໍ້ມູນ:** trigger ປະຕິເສດການແກ້ column ເນື້ອໃນ ຂອງ `quotations` ແລະ `quotation_lines` ເມື່ອ status ບໍ່ແມ່ນ `DRAFT`
+  (ການປ່ຽນ status, `sent_*`, `pdf_file_key` ຍັງເຮັດໄດ້) — ແບບດຽວກັບ `invoices`.
+- **Audit:** `quotation.revised` (ເລກ, revision ເກົ່າ → ໃໝ່) ນອກເໜືອຈາກ event ທີ່ມີແລ້ວ.
+
 ### 8.3 ປ່ຽນເປັນ order
 - ລູກຄ້າຍອມຮັບ (ຫຼື ພະນັກງານບັນທຶກແທນ) → `ACCEPTED` → ສ້າງ order ດ້ວຍ `orders.quotation_id` ແລະ ລາຄາຈາກ quotation lines (ບໍ່ຄິດລາຄາໃໝ່).
 - ໃບສະເໜີລາຄາໜຶ່ງ (revision ໜຶ່ງ) ປ່ຽນເປັນ order ໄດ້ຄັ້ງດຽວ (unique `orders.quotation_id`).
 - ໝົດອາຍຸ (`valid_until` ຜ່ານໄປ) → ປ່ຽນບໍ່ໄດ້; ຕ້ອງອອກ revision ໃໝ່.
+
+### 8.4 Export Excel (.xlsx) ຂອງໃບສະເໜີລາຄາ (P3-06) **[D-28]**
+- **Export ເທົ່ານັ້ນ (ອ່ານຢ່າງດຽວ):** ສ້າງ .xlsx ຈາກຂໍ້ມູນທີ່ເກັບໃນ `quotations` / `quotation_lines` (snapshot), ເນື້ອໃນດຽວກັບ PDF:
+  header ຜູ້ຂາຍ, ລູກຄ້າ, ລາຍການ, ຍອດລວມ, ເງື່ອນໄຂ. ບໍ່ມີ table ໃໝ່; ສ້າງຕອນຂໍ (ບໍ່ເກັບໄຟລ໌).
+- ໄຟລ໌ Excel ບໍ່ແມ່ນຂໍ້ມູນຕົ້ນສະບັບ: ການແກ້ໃນ Excel **ບໍ່ກັບເຂົ້າລະບົບ**. Import ລາຍການຈາກ Excel ເຂົ້າຮ່າງ = MVP+ **[D-29]**.
+- ເງິນ: ແປງຈາກ minor units ດ້ວຍ `decimals` ຂອງສະກຸນເງິນ (ບໍ່ຜ່ານ float ໃນ server), ຂຽນເປັນຕົວເລກ + number format ຕາມສະກຸນ; ຍອດລວມເປັນຄ່າ (ບໍ່ແມ່ນສູດ) ເພື່ອໃຫ້ກົງກັບ PDF.
+- ຄວາມປອດໄພ: ຂໍ້ຄວາມທຸກ cell ທີ່ຂຶ້ນຕົ້ນດ້ວຍ `=`, `+`, `-`, `@` ຕ້ອງ escape (ກັນ formula injection).
+- ສິດ: permission ໃໝ່ `quotes.export` (SALES ໃນຂອບເຂດຂອງຕົນ, MANAGER, ADMIN+). ທຸກການ export ຂຽນ `quotation.exported` (OPERATIONAL).
 
 ---
 
@@ -475,7 +528,7 @@ stateDiagram-v2
 | `type` | `INVOICE` ; ⚓ `CREDIT_NOTE` (`original_invoice_id`) |
 | `status` | `ISSUED` / `VOID` (ໂມຄະ ຕ້ອງມີເຫດຜົນ + ສິດ Accountant/Admin; ເລກບໍ່ນຳມາໃຊ້ຄືນ) |
 | `issue_date`, `due_date?` | `due_date` ⚓ ສຳລັບ credit terms |
-| ຜູ້ຂາຍ snapshot: `seller_name`, `seller_tax_id`, `seller_address` | ຂໍ້ມູນບໍລິສັດ NB LAO ໃນເວລານັ້ນ |
+| ຜູ້ຂາຍ snapshot: `seller_name`, `seller_tax_id`, `seller_address` + `seller_snapshot` (jsonb: tagline, email, ເບີໂທ, ຜູ້ເຊັນ + ຕຳແໜ່ງ, `logo_file_key`), `company_profile_version` | ສຳເນົາຈາກ `company_profile` ຕອນອອກ (5.1). ບໍ່ມີ `tax_id` → ອອກໃບເກັບເງິນ VAT ບໍ່ໄດ້ **[D-26]** |
 | ຜູ້ຊື້ snapshot: `buyer_name`, `buyer_tax_id`, `buyer_address` | |
 | `currency`, `subtotal_minor`, `discount_minor`, `shipping_fee_minor`, `vat_rate_bp`, `vat_minor`, `total_minor` | |
 | `prices_include_vat` | |
@@ -502,7 +555,7 @@ stateDiagram-v2
 - ປະເພດ event ໃໝ່ (ຕົວຢ່າງ): `price.changed`, `price_import.submitted/approved/rejected`, `stock.adjustment.requested/approved/rejected/posted`,
   `stock.transfer`, `order.created/confirmed/cancelled/status_changed`, `payment.slip_uploaded/verified/rejected`, `payment.cod_collected`,
   `shipment.shipped/delivered`, `quotation.created/sent/approved/accepted`, `invoice.issued/voided`, `company.price_group_changed`, `approval.decided`,
-  `fx_rate.set`, `discount_threshold.changed`.
+  `fx_rate.set`, `discount_threshold.changed`, `company_profile.changed`, `quotation.revised`, `quotation.exported`.
 - `details` ບໍ່ມີຂໍ້ມູນລັບ: ບໍ່ມີລະຫັດຜ່ານ, token, ເລກບັນຊີເຕັມ, ຮູບສະລິບ.
 - ໝວດ: ເງິນ, ລາຄາ, ສິດ ແລະ ການອະນຸມັດ = `SECURITY`; ຂັ້ນຕອນ order/shipment = `OPERATIONAL`.
 - ACCOUNTANT (P1-01) ອ່ານ event ກ່ຽວກັບ payment/invoice ໄດ້.
@@ -673,6 +726,20 @@ erDiagram
     QUOTATION_SEQUENCES ||--o{ QUOTATIONS : numbers
     DISCOUNT_APPROVAL_THRESHOLDS ||--o{ QUOTATIONS : "limits discount"
     EXCHANGE_RATES ||--o{ ORDERS : "converts at"
+    COMPANY_PROFILE ||--o{ QUOTATIONS : "snapshot into"
+    COMPANY_PROFILE ||--o{ INVOICES : "snapshot into"
+    QUOTATIONS |o--o{ QUOTATIONS : "revised as"
+
+    COMPANY_PROFILE {
+        uuid id PK
+        boolean singleton UK "one row"
+        string legal_name_en
+        string email "default info@nblao.com"
+        string tax_id
+        string signatory_name
+        string logo_file_key
+        int version
+    }
 
     EXCHANGE_RATES {
         uuid id PK
@@ -727,6 +794,8 @@ erDiagram
         uuid order_id FK
         string status "ISSUED VOID"
         string buyer_tax_id "snapshot"
+        string seller_tax_id "snapshot"
+        jsonb seller_snapshot
         char currency
         int vat_rate_bp
         bigint total_minor
@@ -738,6 +807,8 @@ erDiagram
         uuid id PK
         string number "NBL-Q-YYMM-NNN"
         int revision
+        uuid previous_revision_id FK
+        jsonb seller_snapshot
         string status
         char currency
         date valid_until "default +60 days"
@@ -830,13 +901,14 @@ erDiagram
 | P3-03 | `orders`, `order_lines`, `order_status_history`, `stock_reservations` |
 | P3-04 | `payments`, `payment_attachments`, `bank_accounts` |
 | P3-05 | `shipments` |
-| P3-06 | `rfqs`, `rfq_lines`, `quotations`, `quotation_lines`, `quotation_sequences`, `discount_approval_thresholds` (+ seed ຄ່າເລີ່ມ) |
+| P3-06 | `company_profile` (+ seed, ໜ້າຕັ້ງຄ່າ), `rfqs`, `rfq_lines`, `quotations`, `quotation_lines` (+ trigger ລັອກຫຼັງ DRAFT), `quotation_sequences`, `discount_approval_thresholds` (+ seed ຄ່າເລີ່ມ); Export .xlsx (ບໍ່ມີ table) |
 | P3-07 | `invoice_sequences`, `invoices`, `invoice_lines` (+ trigger) |
 
 ໝາຍເຫດ:
 - P2-04 ຕ້ອງການ `approval_requests` ກ່ອນ P2-05, ຈຶ່ງສ້າງໃນ P2-04.
 - `exchange_rates` ສ້າງໃນ P2-04 ເພື່ອໃຫ້ມີອັດຕາຈິງຫຼາຍອາທິດ ກ່ອນ checkout (P3-03) ແລະ ໃບສະເໜີລາຄາ (P3-06) ໃຊ້.
 - ໜ້າຈໍຕັ້ງ `discount_approval_thresholds` ແມ່ນສ່ວນໜຶ່ງຂອງ P3-06 (ແບບງ່າຍ: ຕາຕະລາງ ໜ້າທີ່ → %).
+- `company_profile` ສ້າງໃນ P3-06 (ເອກະສານທຳອິດທີ່ໃຊ້); P3-07 ໃຊ້ຕໍ່. Permission ໃໝ່ `company_profile.edit` ແລະ `quotes.export` ເພີ່ມໃນ P3-06.
 
 ---
 
@@ -884,6 +956,14 @@ erDiagram
 | D-24 | ຈ່າຍບາງສ່ວນ (ມັດຈຳ) | ບໍ່ ໃນ MVP (table ຮອງຮັບ) | ✅ |
 | D-25 | ອອກໃບເກັບເງິນເມື່ອໃດ? | ຕອນຢືນຢັນການຊຳລະ; COD ຕອນເກັບເງິນ. `pdf_file_key` ຕັ້ງໄດ້ຄັ້ງດຽວຫຼັງ `ISSUED`. | ✅ |
 | — | ເງື່ອນໄຂໃນໃບສະເໜີລາຄາ | `payment_terms_text`, `delivery_terms_text`, `scope_text`, `inclusions_text`, `exclusions_text` ເປັນຂໍ້ຄວາມເທົ່ານັ້ນ; ບໍ່ມີລະບົບ credit ໃນ MVP. | ✅ |
+
+### ເອກະສານ (ເພີ່ມ 11 ທ.ວ 2026, ຫຼັງ P0-05)
+| # | ຄຳຖາມ | ຜົນຕັດສິນ | ສະຖານະ |
+|---|---|---|---|
+| D-26 | ຂໍ້ມູນບໍລິສັດຜູ້ຂາຍ ໃນເອກະສານ | Table `company_profile` (ແຖວດຽວ): ຊື່, tagline, email, ເບີໂທ, ທີ່ຢູ່, ເລກຜູ້ເສຍອາກອນ, ຜູ້ເຊັນ + ຕຳແໜ່ງ, ໂລໂກ້. Admin ແກ້ໃນໜ້າຕັ້ງຄ່າ, ມີ audit. ໃບສະເໜີລາຄາ / ໃບເກັບເງິນ snapshot ຕອນສ້າງ. Email ເລີ່ມຕົ້ນ `info@nblao.com`. | ✅ |
+| D-27 | ການແກ້ໃບສະເໜີລາຄາ | ແກ້ໄດ້ໃນລະບົບຕອນ `DRAFT`; ຫຼັງ `SENT` ແກ້ = revision ໃໝ່ (ເລກດຽວກັນ). | ✅ |
+| D-28 | Export Excel | P3-06: export .xlsx ຂອງໃບສະເໜີລາຄາ (ອ່ານຢ່າງດຽວ). | ✅ |
+| D-29 | Import ລາຍການຈາກ Excel ເຂົ້າຮ່າງ | MVP+ (ບໍ່ສ້າງກ່ອນເປີດ). | ✅ |
 
 ### ສິນຄ້າ ແລະ ການຂົນສົ່ງ
 | # | ຄຳຖາມ | ຜົນຕັດສິນ | ສະຖານະ |
