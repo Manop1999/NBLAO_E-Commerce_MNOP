@@ -32,6 +32,7 @@ This file is read automatically at the start of every Claude Code session. Read 
   - Marketing / System Admin roles and the custom role builder
   - Email templates
   - Import rollback
+  - Import quotation lines from Excel into a draft quotation (Excel export only at launch, P3-06)
 - **Full plan document:** `D:\NB-ECommerce\Plan Website E-Commerce\ແຜນພັດທະນາລະບົບ_E-Commerce_ສະບັບສົມບູນ_v3.00.docx`, section 3.
 - **Task list:** `docs/plan/tasks.md`. Work on **one task ID at a time**.
 

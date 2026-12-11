@@ -209,18 +209,19 @@ tasks.md ລະບຸ "customer groups and price groups". ແນະນຳ: **ໃ
 | `phone` | ເຊັ່ນ "(+856 20) 9853 9694" |
 | `address_lo`, `address_en` | ຂໍ້ຄວາມ (ບໍ່ຜູກກັບ master data ເພາະພິມຕາມທີ່ຂຽນ) |
 | `tax_id` | ເລກປະຈຳຕົວຜູ້ເສຍອາກອນ; ຈຳເປັນກ່ອນອອກໃບເກັບເງິນ VAT (server ກວດ, ບໍ່ແມ່ນ NOT NULL ເພື່ອໃຫ້ seed ໄດ້ກ່ອນ) |
-| `signatory_name`, `signatory_title` | ຜູ້ເຊັນ ແລະ ຕຳແໜ່ງ ໃນບ່ອນ "ຜູ້ອະນຸມັດ" |
+| `signatory_name`, `signatory_title` | ຜູ້ເຊັນ ແລະ ຕຳແໜ່ງ ໃນບ່ອນ "ຜູ້ອະນຸມັດ". ຄ່າເລີ່ມ (seed): **Somdeth Hongbounyung**, **Managing Director** |
 | `logo_file_key` | ໄຟລ໌ໃນ object storage (P2-03). ອັບໂຫຼດໂລໂກ້ໃໝ່ = key ໃໝ່; **ບໍ່ລຶບ ຫຼື ຂຽນທັບ** ໄຟລ໌ເກົ່າ ເພາະເອກະສານເກົ່າອ້າງເຖິງ |
 | `version` | `INT`, +1 ທຸກຄັ້ງທີ່ແກ້; ໃຊ້ກັນການແກ້ທັບກັນ (`WHERE version = <ເກົ່າ>`) ແລະ ບອກວ່າເອກະສານໃຊ້ສະບັບໃດ |
 | `updated_at`, `updated_by_id` | |
 
-- **ໃຜແກ້:** Admin+ (SUPER_ADMIN, ADMIN) ໃນໜ້າ Admin › ຕັ້ງຄ່າ › ຂໍ້ມູນບໍລິສັດ. Permission ໃໝ່ `company_profile.edit`
+- **ໃຜແກ້:** Admin+ (SUPER_ADMIN, ADMIN) ໃນໜ້າ Admin › ຕັ້ງຄ່າ › ຂໍ້ມູນບໍລິສັດ. Permission ໃໝ່ `company_profile.edit` (✅ ຢືນຢັນ 11 ທ.ວ)
   (ບໍ່ໃຊ້ `settings.write` ທີ່ມີຢູ່ ເພາະມັນເປັນຂອງ SUPER_ADMIN ເທົ່ານັ້ນ). ທຸກຄົນທີ່ເຂົ້າ Admin ອ່ານໄດ້.
 - **Audit:** ທຸກການແກ້ຂຽນ `company_profile.changed` (ໝວດ `SECURITY`, ເພາະເປັນຂໍ້ມູນຜູ້ຂາຍໃນເອກະສານທາງການ) ພ້ອມ column ທີ່ປ່ຽນ, ຄ່າເກົ່າ ແລະ ຄ່າໃໝ່, `version`.
 - **Snapshot:** ຕອນ **ສ້າງ** ໃບສະເໜີລາຄາ (ແຕ່ລະ revision) ແລະ ຕອນ **ອອກ** ໃບເກັບເງິນ, server ສຳເນົາຄ່າປັດຈຸບັນໃສ່ເອກະສານ (ເບິ່ງ 8.2 ແລະ 12).
   PDF ແລະ Excel ໃຊ້ຄ່າ snapshot ເທົ່ານັ້ນ; ແກ້ `company_profile` ພາຍຫຼັງ ບໍ່ປ່ຽນເອກະສານເກົ່າ.
   ໃບສະເໜີລາຄາ `DRAFT` ມີປຸ່ມ "ໃຊ້ຂໍ້ມູນບໍລິສັດລ່າສຸດ" (ສຳເນົາໃໝ່) ກ່ອນສົ່ງ.
-- **Seed (migration):** ຂໍ້ມູນໃນ header ຂອງ PDF ຕົວຢ່າງ P0-05 (email `info@nblao.com`). `tax_id`, ທີ່ຢູ່, ຜູ້ເຊັນ: ໃຫ້ Admin ປ້ອນ ກ່ອນສົ່ງເອກະສານທຳອິດ.
+- **Seed (migration):** ຂໍ້ມູນໃນ header ຂອງ PDF ຕົວຢ່າງ P0-05 (email `info@nblao.com`) + ຜູ້ເຊັນ Somdeth Hongbounyung, Managing Director (ຢືນຢັນ 11 ທ.ວ 2026).
+  `tax_id` ແລະ ທີ່ຢູ່: ⏳ ລໍຂໍ້ມູນຈາກບໍລິສັດ — ຕ້ອງມີກ່ອນ P3-06 (ໃສ່ໃນ seed ຖ້າໄດ້ທັນ, ບໍ່ດັ່ງນັ້ນ Admin ປ້ອນ ກ່ອນສົ່ງເອກະສານທຳອິດ).
 
 ---
 
@@ -388,7 +389,7 @@ Enum `stock_movement_reason`:
 - ໄຟລ໌ Excel ບໍ່ແມ່ນຂໍ້ມູນຕົ້ນສະບັບ: ການແກ້ໃນ Excel **ບໍ່ກັບເຂົ້າລະບົບ**. Import ລາຍການຈາກ Excel ເຂົ້າຮ່າງ = MVP+ **[D-29]**.
 - ເງິນ: ແປງຈາກ minor units ດ້ວຍ `decimals` ຂອງສະກຸນເງິນ (ບໍ່ຜ່ານ float ໃນ server), ຂຽນເປັນຕົວເລກ + number format ຕາມສະກຸນ; ຍອດລວມເປັນຄ່າ (ບໍ່ແມ່ນສູດ) ເພື່ອໃຫ້ກົງກັບ PDF.
 - ຄວາມປອດໄພ: ຂໍ້ຄວາມທຸກ cell ທີ່ຂຶ້ນຕົ້ນດ້ວຍ `=`, `+`, `-`, `@` ຕ້ອງ escape (ກັນ formula injection).
-- ສິດ: permission ໃໝ່ `quotes.export` (SALES ໃນຂອບເຂດຂອງຕົນ, MANAGER, ADMIN+). ທຸກການ export ຂຽນ `quotation.exported` (OPERATIONAL).
+- ສິດ: permission ໃໝ່ `quotes.export` (SALES ສະເພາະໃບຂອງຕົນ, MANAGER, ADMIN+; ✅ ຢືນຢັນ 11 ທ.ວ). ທຸກການ export ຂຽນ `quotation.exported` (OPERATIONAL).
 
 ---
 
