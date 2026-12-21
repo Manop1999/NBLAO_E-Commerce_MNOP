@@ -53,7 +53,8 @@ describe('staff accounts (D-STAFF)', () => {
     expect((await h.browser().staffLogin(h.email('new-sales'))).statusCode).toBe(401)
     const setup = await h.browser().post('/api/auth/account-token/complete', { token, password: PASSWORD })
     expect(setup.json()).toEqual({ status: 'password_set', account: 'staff' })
-    expect((await h.browser().staffLogin(h.email('new-sales'))).json().stage).toBe('FULL')
+    // Every staff role must enrol 2FA (P1-02), so the first sign-in goes to forced enrolment.
+    expect((await h.browser().staffLogin(h.email('new-sales'))).json().stage).toBe('MFA_ENROLLMENT_REQUIRED')
 
     for (const role of ['ADMIN', 'SUPER_ADMIN'] as const) {
       expect((await admin.post('/api/admin/staff', { email: h.email(`no-${role}`), displayName: 'X', role })).json().error.code, role).toBe('forbidden')
@@ -79,15 +80,16 @@ describe('staff accounts (D-STAFF)', () => {
     expect((await admin.patch(`/api/admin/staff/${people.admin!.id}`, { displayName: 'Admin Renamed' })).statusCode).toBe(403) // Admin accounts are Super Admin-managed
   })
 
-  it('promoting Sales to Manager ends their sessions and forces 2FA enrolment at the next sign-in', async () => {
+  it('promoting Sales to Manager ends their sessions; the next sign-in needs their 2FA code again', async () => {
     const salesAgent = await who('sales')
     const admin = await fresh('admin')
     const promoted = await admin.patch(`/api/admin/staff/${people.sales!.id}`, { role: 'MANAGER' })
     expect(promoted.statusCode).toBe(200)
     expect((await salesAgent.get('/api/auth/staff/session')).statusCode).toBe(401)
     const again = h.browser()
-    expect((await again.staffLogin(people.sales!.email)).json().stage).toBe('MFA_ENROLLMENT_REQUIRED')
-    expect((await again.get('/api/admin/customers')).json().error.code).toBe('stage_required')
+    // Sales already enrolled 2FA (mandatory for every role since P1-02), so the promoted account is asked for its code.
+    expect((await again.staffLogin(people.sales!.email)).json().stage).toBe('MFA_REQUIRED')
+    expect((await again.get('/api/admin/customers')).json().error).toMatchObject({ code: 'stage_required', stage: 'MFA_REQUIRED' })
     const events = await h.prisma.auditEvent.findMany({ where: { subjectId: people.sales!.id, type: 'staff_updated' } })
     expect(events.at(-1)?.details).toMatchObject({ fromRole: 'SALES', toRole: 'MANAGER' })
   })

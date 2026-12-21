@@ -68,6 +68,49 @@ describe('staff sign-in, stages and forced 2FA', () => {
     expect(JSON.stringify(codes)).not.toContain(recoveryCodes[0]!.replace('-', ''))
   })
 
+  for (const role of ['SALES', 'WAREHOUSE'] as const) {
+    it(`forces an existing ${role} account without 2FA to enrol at the next sign-in, then accepts each recovery code once (P1-02)`, async () => {
+      const person = await h.staff(`${role.toLowerCase()}-p102`, role)
+      const agent = h.browser()
+      expect((await agent.staffLogin(person.email)).json()).toEqual({ stage: 'MFA_ENROLLMENT_REQUIRED' })
+      const session = (await agent.get('/api/auth/staff/session')).json()
+      expect(session).toMatchObject({ stage: 'MFA_ENROLLMENT_REQUIRED', permissions: [], staff: { role, mfaRequired: true, mfaEnabled: false } })
+      const blocked = await agent.get('/api/admin/audit')
+      expect(blocked.statusCode).toBe(403)
+      expect(blocked.json().error).toMatchObject({ code: 'stage_required', stage: 'MFA_ENROLLMENT_REQUIRED' })
+
+      const { secret, recoveryCodes } = await h.enrol(agent)
+      expect(recoveryCodes).toHaveLength(10)
+      expect((await agent.get('/api/auth/staff/session')).json()).toMatchObject({ stage: 'FULL', staff: { mfaEnabled: true } })
+
+      // From now on every sign-in needs the code; a recovery code works once.
+      const next = h.browser()
+      expect((await next.staffLogin(person.email)).json()).toEqual({ stage: 'MFA_REQUIRED' })
+      const recovery = await next.post('/api/auth/staff/mfa/verify', { code: recoveryCodes[0]! })
+      expect(recovery.json()).toMatchObject({ stage: 'FULL', method: 'recovery_code', recoveryCodesRemaining: 9 })
+      const reuse = h.browser()
+      await reuse.staffLogin(person.email)
+      expect((await reuse.post('/api/auth/staff/mfa/verify', { code: recoveryCodes[0]! })).json().error.code).toBe('invalid_code')
+      expect((await reuse.post('/api/auth/staff/mfa/verify', { code: totpAt(secret, h.clock.ms) })).json()).toMatchObject({ stage: 'FULL', method: 'totp' })
+      h.advance(30_000)
+    })
+  }
+
+  it('tightens a Sales session opened before 2FA became mandatory: no logout, but enrolment before any admin endpoint (P1-02)', async () => {
+    const sales = await h.staff('sales-open-p102', 'SALES')
+    // A FULL session as it existed before P1-02 (Sales could reach FULL without 2FA).
+    const open = await createSession(h.prisma, new Date(h.clock.ms), { subject: { subjectType: 'STAFF', staffId: sales.id }, stage: 'FULL' })
+    const agent = h.browser()
+    agent.jar.set('nblao_staff', open.token)
+    const session = await agent.get('/api/auth/staff/session')
+    expect(session.statusCode).toBe(200)
+    expect(session.json()).toMatchObject({ stage: 'MFA_ENROLLMENT_REQUIRED', permissions: [] })
+    expect((await agent.get('/api/admin/audit')).json().error).toMatchObject({ code: 'stage_required', stage: 'MFA_ENROLLMENT_REQUIRED' })
+    await agent.refresh('staff')
+    await h.enrol(agent)
+    expect((await agent.get('/api/auth/staff/session')).json().stage).toBe('FULL')
+  })
+
   it('requires the 2FA code at every sign-in, refuses replays and accepts each recovery code once', async () => {
     const admin = await h.staff('admin-verify', 'ADMIN')
     const { secret, agent: first } = await h.signedInStaff(admin.email)
@@ -120,8 +163,8 @@ describe('staff sign-in, stages and forced 2FA', () => {
 
   it('applies the 30-minute idle and 12-hour absolute staff limits on the server', async () => {
     const sales = await h.staff('sales-idle', 'SALES')
-    const agent = h.browser()
-    expect((await agent.staffLogin(sales.email)).json().stage).toBe('FULL')
+    const { agent, secret } = await h.signedInStaff(sales.email)
+    expect((await agent.get('/api/auth/staff/session')).json().stage).toBe('FULL')
     h.advance(29 * MIN)
     expect((await agent.get('/api/auth/staff/session')).statusCode).toBe(200)
     h.advance(29 * MIN) // 58 minutes in, but active 29 minutes ago
@@ -132,8 +175,7 @@ describe('staff sign-in, stages and forced 2FA', () => {
     expect(idle.json().error.code).toBe('unauthenticated')
     expect((await h.prisma.session.findFirstOrThrow({ where: { staffId: sales.id }, orderBy: { createdAt: 'desc' } })).revokedReason).toBe('idle_expired')
 
-    const busy = h.browser()
-    await busy.staffLogin(sales.email)
+    const { agent: busy } = await h.signedInStaff(sales.email, secret)
     for (let i = 0; i < 24; i += 1) {
       h.advance(29 * MIN)
       expect((await busy.get('/api/auth/staff/session')).statusCode, `refresh ${i}`).toBe(200)

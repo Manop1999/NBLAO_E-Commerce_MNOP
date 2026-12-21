@@ -10,8 +10,12 @@ import { PERMISSION_CODES, type PermissionCode } from './permissions.ts'
 export const STAFF_ROLES = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'SALES', 'WAREHOUSE', 'ACCOUNTANT'] as const
 export type StaffRoleName = (typeof STAFF_ROLES)[number]
 
-/** Roles that must enrol and verify TOTP before any admin endpoint works (D-2FA). */
-export const MFA_MANDATORY_ROLES: ReadonlySet<StaffRoleName> = new Set(['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'ACCOUNTANT'])
+/**
+ * Roles that must enrol and verify TOTP before any admin endpoint works (D-2FA). Every staff role since P1-02, so a
+ * role added later is 2FA-mandatory by default. Open sessions of a staff member without 2FA are tightened to
+ * MFA_ENROLLMENT_REQUIRED on their next request (effectiveStage in http.ts).
+ */
+export const MFA_MANDATORY_ROLES: ReadonlySet<StaffRoleName> = new Set(STAFF_ROLES)
 
 /** Roles only a Super Admin may create, change, disable or assign (D-STAFF). */
 export const PRIVILEGED_ROLES: ReadonlySet<StaffRoleName> = new Set(['SUPER_ADMIN', 'ADMIN'])
