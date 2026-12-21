@@ -12,14 +12,13 @@ import { useAuth } from '../auth'
 import { ApiRequestError, authApi, describeError } from '../auth/apiClient'
 import type { StaffRole } from '../auth/types'
 import { ConfirmModal, Modal } from '../components/Modal'
-import { BLUE, ErrorText, inputClass, inputStyle, LinkDialog, NAVY, Notice, smallButton, StepUpDialog, type IssuedLink } from './shared'
+import { BLUE, ErrorText, inputClass, inputStyle, LinkDialog, NAVY, Notice, RoleName, RoleOption, smallButton, StepUpDialog, type IssuedLink } from './shared'
 import {
   ALL_STAFF_ROLES,
   assignableRoles,
   canManageTeams,
   filterStaff,
   PRIVILEGED_STAFF_ROLES,
-  ROLE_LABELS,
   roleOptionsFor,
   rowActions,
   STATUS_LABELS,
@@ -121,7 +120,7 @@ function InviteDialog({ open, viewer, teams, run, onClose, onInvited }: { open: 
         <input id="staff-invite-name" required maxLength={100} value={form.displayName} onChange={e => setForm({ ...form, displayName: e.target.value })} className={inputClass} style={inputStyle} data-i18n-skip />
         <label className={labelClass} style={{ color: NAVY }} htmlFor="staff-invite-role">{T.role}</label>
         <select id="staff-invite-role" value={form.role} onChange={e => setForm({ ...form, role: e.target.value as StaffRole })} className={inputClass} style={inputStyle}>
-          {roles.map(role => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
+          {roles.map(role => <RoleOption key={role} role={role} />)}
         </select>
         {form.role && PRIVILEGED_STAFF_ROLES.has(form.role) && <p className="font-ui text-[11px]" style={{ color: '#92400e' }}>{T.privilegedHint}</p>}
         <label className={labelClass} style={{ color: NAVY }} htmlFor="staff-invite-team">{T.team}</label>
@@ -176,7 +175,7 @@ function EditDialog({ row, viewer, teams, run, onClose, onSaved }: { row: StaffR
         <input id="staff-edit-name" required maxLength={100} value={form.displayName} onChange={e => setForm({ ...form, displayName: e.target.value })} className={inputClass} style={inputStyle} data-i18n-skip />
         <label className={labelClass} style={{ color: NAVY }} htmlFor="staff-edit-role">{T.role}</label>
         <select id="staff-edit-role" value={form.role} disabled={roleOptions.length === 0} onChange={e => setForm({ ...form, role: e.target.value as StaffRole })} className={`${inputClass} disabled:opacity-60`} style={inputStyle}>
-          {(roleOptions.length > 0 ? roleOptions : [row.role]).map(role => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
+          {(roleOptions.length > 0 ? roleOptions : [row.role]).map(role => <RoleOption key={role} role={role} />)}
         </select>
         {self && <p className="font-ui text-[11px]" style={{ color: '#92400e' }}>{T.ownAccount}</p>}
         <label className={labelClass} style={{ color: NAVY }} htmlFor="staff-edit-team">{T.team}</label>
@@ -371,7 +370,7 @@ export default function ApiStaffPanel() {
         <input value={filter.query} onChange={e => setFilter({ ...filter, query: e.target.value })} placeholder={T.search} aria-label={T.search} className="rounded-md font-ui text-[12px] px-3 py-1.5 w-[220px]" style={inputStyle} />
         <select value={filter.role} onChange={e => setFilter({ ...filter, role: e.target.value as StaffFilter['role'] })} aria-label={T.role} className="rounded-md font-ui text-[12px] px-2 py-1.5" style={inputStyle}>
           <option value="">{T.allRoles}</option>
-          {ALL_STAFF_ROLES.filter(role => viewer.role === 'SUPER_ADMIN' || !PRIVILEGED_STAFF_ROLES.has(role)).map(role => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
+          {ALL_STAFF_ROLES.filter(role => viewer.role === 'SUPER_ADMIN' || !PRIVILEGED_STAFF_ROLES.has(role)).map(role => <RoleOption key={role} role={role} />)}
         </select>
         <select value={filter.status} onChange={e => setFilter({ ...filter, status: e.target.value as StaffFilter['status'] })} aria-label={T.colStatus} className="rounded-md font-ui text-[12px] px-2 py-1.5" style={inputStyle}>
           <option value="">{T.allStatuses}</option>
@@ -407,7 +406,7 @@ export default function ApiStaffPanel() {
                     </div>
                     <div className="font-ui text-[11px]" style={{ color: '#8f9faf' }} data-i18n-skip>{row.email}</div>
                   </td>
-                  <td className="px-4 py-3 align-top font-ui text-[12px]" style={{ color: 'var(--nb-text-secondary)' }}>{ROLE_LABELS[row.role]}</td>
+                  <td className="px-4 py-3 align-top font-ui text-[12px]" style={{ color: 'var(--nb-text-secondary)' }}><RoleName role={row.role} /></td>
                   <td className="px-4 py-3 align-top font-ui text-[12px]" style={{ color: 'var(--nb-text-secondary)' }}>
                     {row.team ? <span data-i18n-skip>{row.team.name}</span> : <span>{T.noTeam}</span>}
                   </td>

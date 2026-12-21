@@ -5,7 +5,7 @@ import { exactOnly, fromEnglish, messageTemplates } from '../dictionaries'
 import { CUSTOMER_STATUS_PHRASES, INVALID_STATUS_TEMPLATE, invalidStatusMessage, type CustomerStatusName } from '../../../server/src/auth/customerStatusText'
 import { createTranslator, isSingleWordKey } from '../translateText'
 import { STAFF_TEXTS } from '../../admin/staffTexts'
-import { STATUS_LABELS } from '../../admin/staffRules'
+import { ROLE_LABELS, STATUS_LABELS } from '../../admin/staffRules'
 
 const { translate } = createTranslator({ fromEnglish, exactOnly, templates: messageTemplates })
 const LANGS = ['lo', 'th'] as const
@@ -186,4 +186,27 @@ describe('Admin › Staff screen texts (P1-03)', () => {
       expect(offenders).toEqual([])
     })
   }
+
+  // Role names stay in English in every language. The page translator would otherwise turn "Sales" into the Lao/Thai
+  // menu word for selling ("Sales & Promotions"), so role names must sit inside data-i18n-skip.
+  it('needs data-i18n-skip for role names: the page translator would change at least one of them', () => {
+    const changed = Object.values(ROLE_LABELS).filter(label => LANGS.some(lang => translate(label, lang) !== label))
+    expect(changed).toContain('Sales')
+  })
+
+  it('renders role names only through RoleName / RoleOption, which skip page translation', () => {
+    const posix = (name: string) => name.replace(/\\/g, '/')
+    const offenders = sourceFiles
+      .filter(file => !['admin/shared.tsx', 'admin/staffRules.ts'].includes(posix(file.name)))
+      .filter(file => /ROLE_LABELS\s*\[/.test(file.text))
+      .map(file => file.name)
+    expect(offenders).toEqual([])
+
+    const shared = sourceFiles.find(file => posix(file.name) === 'admin/shared.tsx')!.text
+    for (const component of ['RoleName', 'RoleOption']) {
+      const body = shared.match(new RegExp(`export function ${component}\\b[\\s\\S]*?\\n}`))?.[0] ?? ''
+      expect(body, component).toContain('ROLE_LABELS[role]')
+      expect(body, component).toContain('data-i18n-skip')
+    }
+  })
 })

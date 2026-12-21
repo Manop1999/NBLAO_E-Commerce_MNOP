@@ -6,6 +6,8 @@ import { useState } from 'react'
 import { useAuth } from '../auth'
 import { authApi, describeError } from '../auth/apiClient'
 import { Modal } from '../components/Modal'
+import type { StaffRole } from '../auth/types'
+import { ROLE_LABELS } from './staffRules'
 
 export const NAVY = 'var(--nb-navy)'
 export const BLUE = 'var(--nb-primary)'
@@ -20,6 +22,19 @@ export const fullLink = (link: IssuedLink) => `${window.location.origin}${import
 export const inputClass = 'rounded-md w-full font-ui text-[13px] px-3 py-2 outline-none'
 export const inputStyle = { border: '1px solid var(--nb-border)', color: NAVY, background: '#fff' }
 export const smallButton = 'rounded-sm font-ui text-[11px] font-600 px-2.5 py-1 whitespace-nowrap'
+
+/*
+ * Role names stay in English in every language (Super Admin, Sales, …). The page translator skips elements marked
+ * data-i18n-skip; without it "Sales" would become the Lao/Thai menu word for selling. Render role names only through
+ * these two components (a test checks that ROLE_LABELS is not used anywhere else in the UI).
+ */
+export function RoleName({ role, className, style }: { role: StaffRole; className?: string; style?: React.CSSProperties }) {
+  return <span className={className} style={style} data-i18n-skip>{ROLE_LABELS[role]}</span>
+}
+
+export function RoleOption({ role }: { role: StaffRole }) {
+  return <option value={role} data-i18n-skip>{ROLE_LABELS[role]}</option>
+}
 
 export function ErrorText({ message }: { message: string }) {
   if (!message) return null

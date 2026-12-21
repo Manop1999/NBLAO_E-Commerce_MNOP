@@ -4,7 +4,9 @@ import { Link, useNavigate } from "react-router-dom"
 import { AUTH_SOURCE, useAuth } from "../auth"
 import ApiCustomersPanel from "../admin/ApiCustomersPanel"
 import ApiStaffPanel from "../admin/ApiStaffPanel"
-import { canSeeStaff, ROLE_LABELS } from "../admin/staffRules"
+import { canSeeStaff } from "../admin/staffRules"
+import { RoleName } from "../admin/shared"
+import LanguageSwitcher from "../components/LanguageSwitcher"
 import { ORDERS, QUOTATIONS } from "../data"
 import { useStore } from "../store"
 import { CATALOG_SOURCE } from "../catalog/source"
@@ -998,14 +1000,13 @@ export default function Admin() {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <div className="hidden sm:block text-right">
               <div className="font-ui text-[12px]" style={{ color: "var(--nb-text-secondary)" }} data-i18n-skip>
                 {displayName}
               </div>
               {staff && AUTH_SOURCE === "api" && (
-                <div className="font-ui text-[10px] uppercase tracking-wider" style={{ color: "#94a3b8" }} data-i18n-skip>
-                  {ROLE_LABELS[staff.role]}
-                </div>
+                <RoleName role={staff.role} className="block font-ui text-[10px] uppercase tracking-wider" style={{ color: "#94a3b8" }} />
               )}
             </div>
             <div
