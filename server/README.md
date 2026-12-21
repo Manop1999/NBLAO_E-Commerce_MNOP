@@ -16,6 +16,7 @@ it; only a local frontend started with `VITE_CATALOG_SOURCE=api` and/or `VITE_AU
 | A6 | Prisma catalog schema (Brand, Category, Product, ProductVariant, ProductImage), first migration, idempotent demo seed | Done |
 | 1D | Public read-only catalog API: `GET /api/products`, `GET /api/brands` | Done |
 | 1E | Staff and customer authentication, TOTP 2FA, roles and data scopes, approvals, invitations, reset links, append-only audit log (local only) | Done |
+| P1-05 | Master data: provinces, districts, villages, units of measure; `master:import` and a public read-only API | Done (place names wait for the team's review) |
 
 | Path | Purpose |
 |---|---|
@@ -28,6 +29,7 @@ it; only a local frontend started with `VITE_CATALOG_SOURCE=api` and/or `VITE_AU
 | `src/config.ts` | Environment validation with zod. Only `development`/`test`, only loopback bind addresses. |
 | `src/app.ts` | `buildApp()`: `GET /api/health` (never touches the database), `GET /api/ready` (503 when the database does not answer within 2 s) and, with a catalog reader, the catalog routes. |
 | `src/errors.ts` | One error envelope for every API error; internal details are logged, never returned. |
+| `src/master/`, `scripts/master.ts` | Master data (P1-05): `parseFile.ts` (CSV checks, no database), `import.ts` (preview / all-or-nothing apply, audited), `routes.ts` (public read API). Files in `prisma/master-data/` with `SOURCES.md`. |
 | `src/catalog/` | Catalog API (1D): `query.ts` (zod query contract), `dto.ts` (public response shapes), `reader.ts` (Prisma reads with an explicit field list), `routes.ts`. |
 | `src/server.ts` | `pnpm dev` entry point: config → `assertLocalDatabase()` → Prisma client → listen on `127.0.0.1:3001`. |
 | `src/db/client.ts` | The only place a Prisma client is created; runs the guard first. |
@@ -73,6 +75,21 @@ API-mode build.
 **Scaling note:** browser-side search is limited to 5,000 products (50 pages × 100). Beyond that, move
 multilingual search to the server (stored Lao/Thai names or a translation table with PostgreSQL full-text or
 trigram indexes) and page the product list on the server.
+
+## Master data API (P1-05, read-only, public)
+
+| Endpoint | Response |
+|---|---|
+| `GET /api/master/provinces` | `{ items: [{ code, nameLo, nameEn, nameTh }] }` |
+| `GET /api/master/provinces/:code/districts` | `{ province, items }`; unknown or inactive province → `404 province_not_found` |
+| `GET /api/master/districts/:code/villages` | `{ district, items: [{ code, nameLo, nameEn, nameTh }] }`; `items: []` = no village list yet, ask for the village as text (D-21); unknown district → `404 district_not_found` |
+| `GET /api/master/units` | `{ items: [{ code, nameLo, nameEn, nameTh, decimals }] }` (18 starting units from the migration) |
+
+- Active rows only, sorted by `sort_order` then code; addressed by official code, never by internal id.
+- `nameTh` may be `null` for places (no official Thai source): show `nameEn` instead.
+- `Cache-Control: public, max-age=3600` on these responses only; every other response stays `no-store`.
+- No write routes. Changes go through `pnpm master:import` (an Admin screen is not part of P1-05).
+- Sources, transformations and open points of the place files: `prisma/master-data/SOURCES.md`.
 
 ## Authentication (Phase 1E, local development only)
 
@@ -182,7 +199,8 @@ Stop the database with `docker compose stop` (data is kept in the `nblao_nblao-p
 | `pnpm typecheck` | Strict TypeScript check (also `pnpm exec tsc --noEmit -p server/tsconfig.json` from the root). |
 | `pnpm db:generate` | Generates the Prisma client. |
 | `pnpm db:migrate` | `prisma migrate deploy` on `DATABASE_URL` (committed migrations only). |
-| `pnpm db:seed` | Upserts the demo catalog. Running it twice creates no duplicates. |
+| `pnpm db:seed` | Upserts the demo catalog and imports `prisma/master-data/*.csv` when they differ from the database. Running it twice creates no duplicates. |
+| `pnpm master:import <provinces\|districts\|villages\|units> <file.csv> [--apply]` | Checks a master data file and reports new / changed / unchanged / missing rows; `--apply` writes all or nothing and records `master_data.imported`. Never deletes rows (`active = no` hides one). |
 | `pnpm db:reset` | **Deletes all data** in the target database, re-applies migrations and re-seeds. Without `--yes` it only prints what it would delete. |
 
 ## Database safety rules

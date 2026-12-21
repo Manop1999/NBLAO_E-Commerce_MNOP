@@ -182,6 +182,9 @@ export const authExactTranslations: Record<string, { lo: string; th: string }> =
   'Customer not found': { lo: 'ບໍ່ພົບລູກຄ້າ', th: 'ไม่พบลูกค้า' },
   'The selected owner must be an active Sales or Manager account': { lo: 'ຜູ້ຮັບຜິດຊອບທີ່ເລືອກຕ້ອງເປັນບັນຊີພະນັກງານຂາຍ ຫຼື ຜູ້ຈັດການທີ່ໃຊ້ງານຢູ່', th: 'ผู้รับผิดชอบที่เลือกต้องเป็นบัญชีพนักงานขายหรือผู้จัดการที่ใช้งานอยู่' },
   'Team not found': { lo: 'ບໍ່ພົບທີມ', th: 'ไม่พบทีม' },
+  // Master data API (P1-05). Thai uses แขวง / เมือง for Lao provinces and districts.
+  'This province was not found.': { lo: 'ບໍ່ພົບແຂວງນີ້.', th: 'ไม่พบแขวงนี้' },
+  'This district was not found.': { lo: 'ບໍ່ພົບເມືອງນີ້.', th: 'ไม่พบเมืองนี้' },
   'The account changed in the meantime. Reload and try again.': { lo: 'ບັນຊີໄດ້ມີການປ່ຽນແປງໃນລະຫວ່າງນີ້. ກະລຸນາໂຫຼດໃໝ່ ແລະ ລອງອີກຄັ້ງ.', th: 'บัญชีมีการเปลี่ยนแปลงระหว่างนี้ โปรดโหลดใหม่แล้วลองอีกครั้ง' },
   'This customer has not accepted the invitation yet': { lo: 'ລູກຄ້ານີ້ຍັງບໍ່ໄດ້ຮັບຄຳເຊີນ', th: 'ลูกค้ารายนี้ยังไม่ได้ตอบรับคำเชิญ' },
   'You cannot change your own role or status': { lo: 'ທ່ານບໍ່ສາມາດປ່ຽນໜ້າທີ່ ຫຼື ສະຖານະຂອງຕົນເອງໄດ້', th: 'คุณไม่สามารถเปลี่ยนบทบาทหรือสถานะของตนเองได้' },

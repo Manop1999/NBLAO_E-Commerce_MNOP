@@ -91,7 +91,8 @@ describe('display translation: short words never leak into unrelated English tex
     // Collect the message of every `new ApiError(status, 'code', 'message')` in server/src (also template literals
     // using the privileged namespace suffix), plus the server's generic envelopes.
     const serverDir = new URL('../../../server/src/', import.meta.url)
-    const files = ['errors.ts', ...readdirSync(new URL('auth/', serverDir)).filter(name => name.endsWith('.ts')).map(name => `auth/${name}`)]
+    // master/routes.ts is the public master data API (P1-05); the other master files are command-line import only.
+    const files = ['errors.ts', 'master/routes.ts', ...readdirSync(new URL('auth/', serverDir)).filter(name => name.endsWith('.ts')).map(name => `auth/${name}`)]
     const messages = new Set<string>()
     for (const file of files) {
       const text = readFileSync(new URL(file, serverDir), 'utf8')

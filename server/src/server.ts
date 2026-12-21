@@ -9,6 +9,7 @@ import { createPrismaCatalogReader } from './catalog/reader.ts'
 import { ConfigError, loadConfig } from './config.ts'
 import { UnsafeDatabaseTargetError } from './db/assertLocalDatabase.ts'
 import { createDatabaseClient, pingDatabase } from './db/client.ts'
+import { createPrismaMasterReader } from './master/routes.ts'
 
 async function main(): Promise<void> {
   const config = loadConfig(process.env)
@@ -17,6 +18,7 @@ async function main(): Promise<void> {
     logLevel: config.logLevel,
     checkDatabase: () => pingDatabase(prisma),
     catalog: createPrismaCatalogReader(prisma),
+    master: createPrismaMasterReader(prisma),
     auth: {
       ctx: { prisma, hasher: new PasswordHasher(), totpKey: config.totpEncryptionKey, now: () => new Date() },
       http: { cookieSecure: config.cookieSecure, allowedOrigins: config.allowedOrigins },
