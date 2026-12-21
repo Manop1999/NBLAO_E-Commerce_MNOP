@@ -170,11 +170,20 @@ describe('Admin › Staff screen texts (P1-03)', () => {
     expect(missing).toEqual([])
   })
 
-  it('uses "ເຂົ້າລະບົບ" for sign in, never "ເຂົ້າສູ່ລະບົບ", anywhere in the frontend source', () => {
-    const srcDir = new URL('../../', import.meta.url)
-    const offenders = (readdirSync(srcDir, { recursive: true }) as string[])
-      .filter(name => /\.(ts|tsx)$/.test(name) && !name.includes('__tests__'))
-      .filter(name => readFileSync(new URL(name.replace(/\\/g, '/'), srcDir), 'utf8').includes('ເຂົ້າສູ່ລະບົບ'))
-    expect(offenders).toEqual([])
-  })
+  // Lao terms the developer ruled out, with the one to use instead.
+  const RETIRED_LAO_TERMS = [
+    { retired: 'ເຂົ້າສູ່ລະບົບ', use: 'ເຂົ້າລະບົບ', concept: 'sign in' },
+    { retired: 'ບົດບາດ', use: 'ໜ້າທີ່', concept: 'role' },
+  ]
+  const srcDir = new URL('../../', import.meta.url)
+  const sourceFiles = (readdirSync(srcDir, { recursive: true }) as string[])
+    .filter(name => /\.(ts|tsx)$/.test(name) && !name.includes('__tests__'))
+    .map(name => ({ name, text: readFileSync(new URL(name.replace(/\\/g, '/'), srcDir), 'utf8') }))
+
+  for (const { retired, use, concept } of RETIRED_LAO_TERMS) {
+    it(`uses "${use}" for ${concept}, never "${retired}", anywhere in the frontend source`, () => {
+      const offenders = sourceFiles.filter(file => file.text.includes(retired)).map(file => file.name)
+      expect(offenders).toEqual([])
+    })
+  }
 })
