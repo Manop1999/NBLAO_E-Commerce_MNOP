@@ -551,8 +551,10 @@ stateDiagram-v2
 ✔ ມີແລ້ວ: `audit_events` (append-only, trigger ປະຕິເສດ UPDATE/DELETE/TRUNCATE).
 
 - ໃຊ້ table ດຽວນີ້ສຳລັບທຸກໂມດູນ. ເພີ່ມ:
-  - `actor_type` ໃຫ້ຮອງຮັບ `SYSTEM` (ປ່ຽນ enum, ຫຼື ໃຊ້ `actor_type = null` + `details.system = true`) — ຕັດສິນໃນ P1-04.
-  - `subject_type` ປັດຈຸບັນມີແຕ່ STAFF/CUSTOMER → ເພີ່ມ column `entity_type TEXT` + `entity_id uuid` ສຳລັບເອກະສານ (order, payment, …), ແລະ index (`entity_type`, `entity_id`, `at`).
+  - ✔ P1-04: `actor_type` ໃຊ້ enum ໃໝ່ `AuditActorType` (STAFF, CUSTOMER, SYSTEM). `SubjectType` ຄືເກົ່າ (token/session ບໍ່ມີ SYSTEM). SYSTEM ບໍ່ມີ `actor_id` (CHECK). `actor_type = null` = ບໍ່ຮູ້ຕົວຕົນ (ເຊັ່ນ ລະຫັດຜ່ານຜິດ).
+  - ✔ P1-04: `entity_type TEXT` + `entity_id uuid` ສຳລັບເອກະສານ (order, payment, …), ມີທັງສອງ ຫຼື ບໍ່ມີທັງສອງ (CHECK), index (`entity_type`, `entity_id`, `at`).
+  - ✔ P1-04: `actor_role` (StaffRole) = role ຂອງພະນັກງານຕອນເກີດເຫດການ; `recordAudit()` ເຕີມໃຫ້ເອງ. ແຖວເກົ່າບໍ່ມີ → ຜູ້ອ່ານໃຊ້ role ປັດຈຸບັນ.
+  - ✔ P1-04: index (`actor_id`, `at`) ແລະ (`type`, `at`) ສຳລັບຕົວກອງ.
 - ປະເພດ event ໃໝ່ (ຕົວຢ່າງ): `price.changed`, `price_import.submitted/approved/rejected`, `stock.adjustment.requested/approved/rejected/posted`,
   `stock.transfer`, `order.created/confirmed/cancelled/status_changed`, `payment.slip_uploaded/verified/rejected`, `payment.cod_collected`,
   `shipment.shipped/delivered`, `quotation.created/sent/approved/accepted`, `invoice.issued/voided`, `company.price_group_changed`, `approval.decided`,
@@ -560,6 +562,7 @@ stateDiagram-v2
 - `details` ບໍ່ມີຂໍ້ມູນລັບ: ບໍ່ມີລະຫັດຜ່ານ, token, ເລກບັນຊີເຕັມ, ຮູບສະລິບ.
 - ໝວດ: ເງິນ, ລາຄາ, ສິດ ແລະ ການອະນຸມັດ = `SECURITY`; ຂັ້ນຕອນ order/shipment = `OPERATIONAL`.
 - ACCOUNTANT (P1-01) ອ່ານ event ທີ່ type ຂຶ້ນຕົ້ນດ້ວຍ `payment.`, `invoice.`, `fx_rate.` ໄດ້ ທຸກໝວດ (`ACCOUNTANT_AUDIT_TYPE_PREFIXES` ໃນ `server/src/auth/roles.ts`).
+- P1-04 (ທາງເລືອກ 2, ຕັດສິນ 21 Dec 2026): ຄົນທີ່ບໍ່ແມ່ນ Super Admin ບໍ່ເຫັນເຫດການທີ່ Super Admin/Admin ເຮັດ ຫຼື ເປັນເປົ້າໝາຍ, **ຍົກເວັ້ນເຫດການເງິນ** (`payment.`, `invoice.`, `fx_rate.`): Admin ແລະ Accountant ເຫັນ, ແຕ່ຜູ້ເຮັດສະແດງເປັນ role ເທົ່ານັ້ນ (ບໍ່ມີ id/ຊື່). ສົ່ງອອກ CSV: Super Admin ເທົ່ານັ້ນ, ຕ້ອງ step-up, ການສົ່ງອອກຖືກບັນທຶກ (`audit_exported`).
 
 ---
 
@@ -890,7 +893,7 @@ erDiagram
 | ວຽກ | Table / ການປ່ຽນ |
 |---|---|
 | P1-01 | enum `StaffRole` + `ACCOUNTANT`; permission ໃໝ່ `payments.view`, `invoices.view`, `invoices.export`; MANAGER ບໍ່ມີ `payments.verify` ອີກ (ຢືນຢັນການຊຳລະ = ACCOUNTANT/ADMIN/SUPER_ADMIN) |
-| P1-04 | `audit_events`: `entity_type`, `entity_id`, ຮອງຮັບ SYSTEM |
+| P1-04 | `audit_events`: `entity_type`, `entity_id`, `actor_role`, enum `AuditActorType` (+ SYSTEM), index ຕົວກອງ ✔ |
 | P1-05 | `provinces`, `districts`, `villages`, `units_of_measure` (+ seed) |
 | P1-06 | `shipping_zones`, `shipping_zone_areas`, `shipping_rates`, `pickup_points`, `carriers` |
 | P2-01 | `categories`: `created_by_*`, ການເຊື່ອງ (`active`) |

@@ -6,6 +6,7 @@ import { CUSTOMER_STATUS_PHRASES, INVALID_STATUS_TEMPLATE, invalidStatusMessage,
 import { createTranslator, isSingleWordKey } from '../translateText'
 import { STAFF_TEXTS } from '../../admin/staffTexts'
 import { ROLE_LABELS, STATUS_LABELS } from '../../admin/staffRules'
+import { AUDIT_TEXTS, CATEGORY_LABELS, OUTCOME_LABELS } from '../../admin/auditTexts'
 
 const { translate } = createTranslator({ fromEnglish, exactOnly, templates: messageTemplates })
 const LANGS = ['lo', 'th'] as const
@@ -208,5 +209,22 @@ describe('Admin › Staff screen texts (P1-03)', () => {
       expect(body, component).toContain('ROLE_LABELS[role]')
       expect(body, component).toContain('data-i18n-skip')
     }
+  })
+})
+
+describe('Admin › Audit log screen texts (P1-04)', () => {
+  it('translates every static text, category and outcome label into Lao and Thai', () => {
+    const missing: string[] = []
+    for (const text of [...Object.values(AUDIT_TEXTS), ...Object.values(CATEGORY_LABELS), ...Object.values(OUTCOME_LABELS)]) {
+      for (const lang of LANGS) if (translate(text, lang) === text) missing.push(`${lang}: ${text}`)
+    }
+    expect(missing).toEqual([])
+  })
+
+  it('writes "ເຫດການ" for event in Lao, never the English word', () => {
+    const offenders = Object.entries(authExactTranslations)
+      .filter(([, local]) => /\bevents?\b/i.test(local.lo))
+      .map(([english]) => english)
+    expect(offenders).toEqual([])
   })
 })
