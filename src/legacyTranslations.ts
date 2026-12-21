@@ -489,7 +489,7 @@ export const legacyLao: Record<string, string> = {
 
   // Prototype notices
   'Demo website: products, prices and stock are sample data. Orders and quote requests are not sent to NB LAO.': 'ເວັບໄຊທົດລອງ: ສິນຄ້າ, ລາຄາ ແລະ ສະຕັອກ ເປັນຂໍ້ມູນຕົວຢ່າງ. ຄຳສັ່ງຊື້ ແລະ ຄຳຂໍໃບສະເໜີລາຄາ ບໍ່ໄດ້ຖືກສົ່ງຫາ NB LAO.',
-  'Prototype sign-in: accounts and data are stored only in this browser.': 'ການເຂົ້າສູ່ລະບົບແບບທົດລອງ: ບັນຊີ ແລະ ຂໍ້ມູນຖືກເກັບໄວ້ໃນບຣາວເຊີນີ້ເທົ່ານັ້ນ.',
+  'Prototype sign-in: accounts and data are stored only in this browser.': 'ການເຂົ້າລະບົບແບບທົດລອງ: ບັນຊີ ແລະ ຂໍ້ມູນຖືກເກັບໄວ້ໃນບຣາວເຊີນີ້ເທົ່ານັ້ນ.',
   'Prototype admin: changes are stored only in this browser.': 'ຜູ້ດູແລລະບົບແບບທົດລອງ: ການປ່ຽນແປງຖືກເກັບໄວ້ໃນບຣາວເຊີນີ້ເທົ່ານັ້ນ.',
   'Demo registration only: accounts are not stored on the NB LAO server, and demo account data is not kept permanently.': 'ການລົງທະບຽນແບບທົດລອງເທົ່ານັ້ນ: ບັນຊີບໍ່ໄດ້ຖືກເກັບໄວ້ໃນເຊີບເວີຂອງ NB LAO ແລະ ຂໍ້ມູນບັນຊີທົດລອງບໍ່ໄດ້ຖືກເກັບໄວ້ຖາວອນ.',
   'Prototype: password reset is not available. No reset email is sent.': 'ທົດລອງ: ຍັງບໍ່ສາມາດຣີເຊັດລະຫັດຜ່ານໄດ້. ບໍ່ມີອີເມວຣີເຊັດຖືກສົ່ງອອກ.',
@@ -813,6 +813,6 @@ export const legacyLao: Record<string, string> = {
   'Choose an option…': 'ເລືອກຕົວເລືອກ…',
   'Choose options for all products to continue.': 'ກະລຸນາເລືອກຕົວເລືອກໃຫ້ຄົບທຸກສິນຄ້າເພື່ອດຳເນີນການຕໍ່.',
   'The catalog does not contain any published products yet.': 'ລາຍການສິນຄ້າຍັງບໍ່ມີສິນຄ້າທີ່ເຜີຍແຜ່.',
-  'Prototype Admin: demo sign-in and data stored only in this browser. Not production-secure.': 'ລະບົບຜູ້ດູແລແບບທົດລອງ: ການເຂົ້າສູ່ລະບົບແບບທົດລອງ ແລະ ຂໍ້ມູນຖືກເກັບໄວ້ໃນບຣາວເຊີນີ້ເທົ່ານັ້ນ. ຍັງບໍ່ປອດໄພສຳລັບການໃຊ້ງານຈິງ.',
+  'Prototype Admin: demo sign-in and data stored only in this browser. Not production-secure.': 'ລະບົບຜູ້ດູແລແບບທົດລອງ: ການເຂົ້າລະບົບແບບທົດລອງ ແລະ ຂໍ້ມູນຖືກເກັບໄວ້ໃນບຣາວເຊີນີ້ເທົ່ານັ້ນ. ຍັງບໍ່ປອດໄພສຳລັບການໃຊ້ງານຈິງ.',
   'The storefront currently reads products from the catalog API; catalog edits here stay local and do not change it.': 'ໜ້າຮ້ານກຳລັງອ່ານສິນຄ້າຈາກ API; ການແກ້ໄຂລາຍການສິນຄ້າຢູ່ນີ້ເກັບໄວ້ໃນເຄື່ອງເທົ່ານັ້ນ ແລະ ບໍ່ປ່ຽນໜ້າຮ້ານ.',
 }

@@ -1,14 +1,14 @@
 /**
- * Staff accounts, teams and the audit log, under /api/admin/ (API only in Phase 1E; the Staff/Positions UI is
- * Phase 1G backlog).
+ * Staff accounts, teams and the audit log, under /api/admin/. The Admin › Staff screen (P1-03) is
+ * src/admin/ApiStaffPanel.tsx.
  *
- * D-STAFF: Admin manages Manager, Sales and Warehouse accounts only; only a Super Admin manages Admin and Super
+ * D-STAFF: Admin manages Manager, Sales, Warehouse and Accountant accounts only; only a Super Admin manages Admin and Super
  * Admin accounts. The last active Super Admin can never be disabled, suspended or demoted: the check and the
  * change run in one transaction under an advisory lock, so two concurrent requests cannot both succeed.
  * Creating staff, changing role/status/team, reset links and 2FA resets need a fresh 2FA (step-up).
  *
- * Visibility: Super Admin lists and inspects every staff account; Admin only Manager, Sales and Warehouse
- * accounts (the filter is part of the database query). A direct request for an account outside the caller's
+ * Visibility: Super Admin lists and inspects every staff account; Admin only Manager, Sales, Warehouse and
+ * Accountant accounts (the filter is part of the database query). A direct request for an account outside the caller's
  * visibility is refused with 403 before anything about it is returned or changed.
  */
 import type { FastifyInstance } from 'fastify'

@@ -67,7 +67,7 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 |---|---|---|---|---|
 | P1-01 | ACCOUNTANT role: enum, migration, permission map, data scope, tests | 1.5 | ✅ | Sees orders/payments/invoices (new `payments.view`, `invoices.view`, `invoices.export`), verifies payments, no catalog/price/stock/customer access; 2FA mandatory; audit scope `payment.`/`invoice.`/`fx_rate.` events; Manager loses `payments.verify` (D-22). |
 | P1-02 | 2FA mandatory for every staff role (today only 3 roles) | 1 | ✅ | `MFA_MANDATORY_ROLES` = all staff roles (future roles included). Staff without 2FA enrol at next sign-in; open sessions are tightened to enrolment on their next request. Recovery codes tested for Sales/Warehouse. 2FA reset stays Super Admin only. |
-| P1-03 | Admin › Staff screens: list, invite, change role, disable; wired to the `adminStaff` API | 3 | ⬜ | |
+| P1-03 | Admin › Staff screens: list, invite, change role, disable; wired to the `adminStaff` API | 3 | ✅ | `src/admin/ApiStaffPanel.tsx` (API mode, Super Admin/Admin only): list + filters, invite with setup link, edit name/role/team, suspend/disable/reactivate, setup/reset links, 2FA reset (SA), teams; step-up retry. EN/LO/TH texts; Lao uses "ເຂົ້າລະບົບ" and "ໜ້າທີ່" everywhere; role names stay English; language switcher in the Admin header. No server change. |
 | P1-04 | Admin › Audit log viewer: filter by actor/action/date, CSV export (permission-gated, itself audited) | 2 | ⬜ | |
 | P1-05 | Master data: provinces / districts / villages, units of measure; seed + read API | 2 | ⬜ | |
 | P1-06 | Shipping zones and fee table, branch pickup points; admin CRUD + API | 2.5 | ⬜ | |
@@ -132,6 +132,8 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | L-04 | Staff training + short Lao user guide | 1 | ⬜ | |
 | L-05 | Soft launch Mon 22 Mar → public launch by 31 Mar | — | ⬜ | |
 | L-06 | NB TRD coexistence config (plan v3.02 §25.1): web prefixes `NBL-QTW-YYMM-NNN` (quotes), `NBL-INVW-YYMM-NNN` (invoices; D-05, accountant confirms by 15 Jan), `NBL-RFQW-YYMM-NNN` (RFQs) — same NBL-<code>-YYMM-NNN pattern as NB TRD (NBL-RFQ/QT/SO/PO/DN/INV/REC); D-14 default 30 days + per-customer `companies.quote_validity_days`; `companies.code` = CM code; `payment_terms_days` on import | 0.5 | ⬜ | Added 11 Dec 2026 · updated 11 Dec (v3.02) |
+| L-07 | Admin menu follows permissions: hide every Admin section the role cannot use (today Sales still sees Settings, Currency & Pricing and other demo sections; only Staff is hidden). Server checks stay the protection | 1 | ⬜ | Added 21 Dec 2026 (P1-03 manual check) · not before launch prep unless moved |
+| L-08 | Translate the remaining Admin texts into Lao/Thai (Reviews, Loyalty, Currency & Pricing, dashboard) | 1 | ⬜ | Added 21 Dec 2026 (P1-03 manual check) · Lao terms: "ເຂົ້າລະບົບ", "ໜ້າທີ່" |
 
 ---
 

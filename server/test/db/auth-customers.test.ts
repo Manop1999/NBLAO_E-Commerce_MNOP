@@ -471,8 +471,14 @@ describe('audit log access', () => {
     // Audit rows are append-only and every run starts the harness clock at the same instant, so the newest 200
     // events of the shared test database may belong to other runs. Assertions about specific actors therefore
     // query customers created in this run (by subjectId) instead of relying on the global newest page.
-    const invitedByAdmin = await h.prisma.customer.findFirstOrThrow({ where: { email: { startsWith: h.run }, invitedById: people.admin!.id } })
-    const approvedByManager = await h.prisma.customer.findFirstOrThrow({ where: { email: { startsWith: h.run }, approvedById: people.managerA!.id } })
+    // The subjects are made here through the API, so each one surely has the actor's audit event. (A lookup such as
+    // findFirst({ invitedById: admin }) is not deterministic: it may return the 'sod-check' row, which the CHECK
+    // constraint test inserts directly into the database with no audit event.)
+    const invitation = await (await decider('admin')).post('/api/admin/customers/invitations', { email: h.email('audit-subject-invited'), firstName: 'T', lastName: 'Subject', phone: '+856 20 5555 6666', companyName: 'Example' })
+    expect(invitation.statusCode).toBe(201)
+    const invitedByAdmin = { id: invitation.json().customer.id as string }
+    const approvedByManager = await h.customer('audit-subject-approved', { teamId: teamA.id })
+    expect((await (await decider('managerA')).post(`/api/admin/customers/${approvedByManager.id}/approve`)).statusCode).toBe(200)
     const saAboutInvitee = (await sa.get(`/api/admin/audit?subjectId=${invitedByAdmin.id}&limit=200`)).json().items as { actorId: string | null }[]
     expect(saAboutInvitee.some(event => event.actorId === people.admin!.id)).toBe(true)
 
