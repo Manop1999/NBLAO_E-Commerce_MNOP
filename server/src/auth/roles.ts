@@ -7,11 +7,11 @@
 import type { Prisma } from '../generated/prisma/client.ts'
 import { PERMISSION_CODES, type PermissionCode } from './permissions.ts'
 
-export const STAFF_ROLES = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'SALES', 'WAREHOUSE'] as const
+export const STAFF_ROLES = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'SALES', 'WAREHOUSE', 'ACCOUNTANT'] as const
 export type StaffRoleName = (typeof STAFF_ROLES)[number]
 
 /** Roles that must enrol and verify TOTP before any admin endpoint works (D-2FA). */
-export const MFA_MANDATORY_ROLES: ReadonlySet<StaffRoleName> = new Set(['SUPER_ADMIN', 'ADMIN', 'MANAGER'])
+export const MFA_MANDATORY_ROLES: ReadonlySet<StaffRoleName> = new Set(['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'ACCOUNTANT'])
 
 /** Roles only a Super Admin may create, change, disable or assign (D-STAFF). */
 export const PRIVILEGED_ROLES: ReadonlySet<StaffRoleName> = new Set(['SUPER_ADMIN', 'ADMIN'])
@@ -50,8 +50,10 @@ const MANAGER: readonly PermissionCode[] = [
   'rfq.assign',
   'quotes.write',
   'quotes.send',
+  // Managers see payment status but never verify payments: only ACCOUNTANT, ADMIN and SUPER_ADMIN verify
+  // (data model §10, D-22).
+  'payments.view',
   'payments.record',
-  'payments.verify',
   'promotions.manage',
   'coupons.manage',
   'loyalty.manage',
@@ -66,12 +68,31 @@ const SALES: readonly PermissionCode[] = ['catalog.view', 'customers.view', 'ord
 
 const WAREHOUSE: readonly PermissionCode[] = ['catalog.view', 'inventory.adjust', 'inventory.export', 'orders.view', 'orders.update_status']
 
+/**
+ * Accountant (P1-01): reads orders, payments and invoices, verifies payments, exports them for accounting.
+ * Never edits the catalog, prices, stock, customers or quotations, and has no customer list access: orders and
+ * invoices carry snapshots of the buyer.
+ */
+const ACCOUNTANT: readonly PermissionCode[] = [
+  'orders.view',
+  'orders.export',
+  'payments.view',
+  'payments.verify',
+  'payments.export',
+  'payments.export_reference',
+  'invoices.view',
+  'invoices.export',
+  'reports.view',
+  'audit.view',
+]
+
 export const ROLE_PERMISSIONS: Readonly<Record<StaffRoleName, ReadonlySet<PermissionCode>>> = {
   SUPER_ADMIN: new Set(PERMISSION_CODES),
   ADMIN: new Set(PERMISSION_CODES.filter(code => !SUPER_ADMIN_ONLY.includes(code))),
   MANAGER: new Set(MANAGER),
   SALES: new Set(SALES),
   WAREHOUSE: new Set(WAREHOUSE),
+  ACCOUNTANT: new Set(ACCOUNTANT),
 }
 
 /** Permissions of a role; unknown roles get nothing. */
@@ -124,8 +145,15 @@ export function isCustomerInScope(actor: StaffActor, customer: { teamId: string 
 }
 
 /**
+ * Audit event types an Accountant may read, by prefix. Money events are SECURITY events (data model §13), so the
+ * Accountant's audit scope is by type, not by category.
+ */
+export const ACCOUNTANT_AUDIT_TYPE_PREFIXES = ['payment.', 'invoice.', 'fx_rate.'] as const
+
+/**
  * Which audit events a staff member may read (plan §9). Security events need `audit.view_security`
  * (Super Admin, Admin). Managers read operational events of their team, plus events with no team.
+ * Accountants read payment, invoice and exchange-rate events of any category.
  */
 export function auditScope(actor: StaffActor): Prisma.AuditEventWhereInput | null {
   const permissions = permissionsFor(actor.role)
@@ -134,15 +162,18 @@ export function auditScope(actor: StaffActor): Prisma.AuditEventWhereInput | nul
   if (actor.role === 'MANAGER') {
     return { category: 'OPERATIONAL', OR: actor.teamId ? [{ teamId: actor.teamId }, { teamId: null }] : [{ teamId: null }] }
   }
+  if (actor.role === 'ACCOUNTANT') {
+    return { OR: ACCOUNTANT_AUDIT_TYPE_PREFIXES.map(prefix => ({ type: { startsWith: prefix } })) }
+  }
   return null
 }
 
 /** Roles an Admin may see and manage (D-STAFF). */
-export const ADMIN_MANAGEABLE_ROLES: readonly StaffRoleName[] = ['MANAGER', 'SALES', 'WAREHOUSE']
+export const ADMIN_MANAGEABLE_ROLES: readonly StaffRoleName[] = ['MANAGER', 'SALES', 'WAREHOUSE', 'ACCOUNTANT']
 
 /**
  * Which staff accounts a staff member may list or inspect, as a database filter: Super Admin all; Admin only
- * Manager, Sales and Warehouse accounts (never Admin or Super Admin, including their own row through these
+ * Manager, Sales, Warehouse and Accountant accounts (never Admin or Super Admin, including their own row through these
  * endpoints); everyone else none.
  */
 export function staffVisibilityScope(actor: StaffActor): Prisma.StaffUserWhereInput | null {
@@ -154,7 +185,7 @@ export function staffVisibilityScope(actor: StaffActor): Prisma.StaffUserWhereIn
 /**
  * Staff management rules (D-STAFF). Returns null when allowed, or the refusal code.
  * - Only Super Admin manages Admin / Super Admin accounts or assigns those roles.
- * - Admin manages Manager, Sales and Warehouse accounts only.
+ * - Admin manages Manager, Sales, Warehouse and Accountant accounts only.
  * - Nobody changes their own role or status.
  * The last-active-Super-Admin rule needs the database and is enforced in the staff service.
  */

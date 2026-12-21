@@ -22,7 +22,7 @@ export interface RegisterData {
   password: string
 }
 
-export type StaffRole = 'SUPER_ADMIN' | 'ADMIN' | 'MANAGER' | 'SALES' | 'WAREHOUSE'
+export type StaffRole = 'SUPER_ADMIN' | 'ADMIN' | 'MANAGER' | 'SALES' | 'WAREHOUSE' | 'ACCOUNTANT'
 export type StaffStage = 'PASSWORD_CHANGE_REQUIRED' | 'MFA_ENROLLMENT_REQUIRED' | 'MFA_REQUIRED' | 'FULL'
 
 /** What the server says about the signed-in staff member. The browser never decides any of it. */

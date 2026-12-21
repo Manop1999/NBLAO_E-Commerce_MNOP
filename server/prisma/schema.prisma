@@ -138,6 +138,7 @@ enum StaffRole {
   MANAGER
   SALES
   WAREHOUSE
+  ACCOUNTANT
 }
 
 enum StaffStatus {

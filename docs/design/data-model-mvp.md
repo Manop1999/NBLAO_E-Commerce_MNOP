@@ -559,7 +559,7 @@ stateDiagram-v2
   `fx_rate.set`, `discount_threshold.changed`, `company_profile.changed`, `quotation.revised`, `quotation.exported`.
 - `details` ບໍ່ມີຂໍ້ມູນລັບ: ບໍ່ມີລະຫັດຜ່ານ, token, ເລກບັນຊີເຕັມ, ຮູບສະລິບ.
 - ໝວດ: ເງິນ, ລາຄາ, ສິດ ແລະ ການອະນຸມັດ = `SECURITY`; ຂັ້ນຕອນ order/shipment = `OPERATIONAL`.
-- ACCOUNTANT (P1-01) ອ່ານ event ກ່ຽວກັບ payment/invoice ໄດ້.
+- ACCOUNTANT (P1-01) ອ່ານ event ທີ່ type ຂຶ້ນຕົ້ນດ້ວຍ `payment.`, `invoice.`, `fx_rate.` ໄດ້ ທຸກໝວດ (`ACCOUNTANT_AUDIT_TYPE_PREFIXES` ໃນ `server/src/auth/roles.ts`).
 
 ---
 
@@ -889,7 +889,7 @@ erDiagram
 
 | ວຽກ | Table / ການປ່ຽນ |
 |---|---|
-| P1-01 | enum `StaffRole` + `ACCOUNTANT` |
+| P1-01 | enum `StaffRole` + `ACCOUNTANT`; permission ໃໝ່ `payments.view`, `invoices.view`, `invoices.export`; MANAGER ບໍ່ມີ `payments.verify` ອີກ (ຢືນຢັນການຊຳລະ = ACCOUNTANT/ADMIN/SUPER_ADMIN) |
 | P1-04 | `audit_events`: `entity_type`, `entity_id`, ຮອງຮັບ SYSTEM |
 | P1-05 | `provinces`, `districts`, `villages`, `units_of_measure` (+ seed) |
 | P1-06 | `shipping_zones`, `shipping_zone_areas`, `shipping_rates`, `pickup_points`, `carriers` |

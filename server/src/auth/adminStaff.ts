@@ -307,7 +307,8 @@ export function registerAdminStaffRoutes(app: FastifyInstance, ctx: AuthContext,
     const query = parseWith(auditQuery, request.query)
     const scope = auditScope(current.actor)
     if (!scope) throw new ApiError(403, 'forbidden', 'You do not have permission for this action')
-    if (query.category === 'SECURITY' && !current.permissions.has('audit.view_security')) throw new ApiError(403, 'forbidden', 'Security events need the audit.view_security permission')
+    // Accountants read payment/invoice events, which are SECURITY events; their scope already limits the rows by type.
+    if (query.category === 'SECURITY' && !current.permissions.has('audit.view_security') && current.actor.role !== 'ACCOUNTANT') throw new ApiError(403, 'forbidden', 'Security events need the audit.view_security permission')
     const filters: Prisma.AuditEventWhereInput[] = [scope]
     if (current.actor.role !== 'SUPER_ADMIN') {
       // Only Super Admins see events about, or performed by, Super Admin and Admin accounts (consistent with staff

@@ -36,7 +36,7 @@ describe('privileged email namespace rule', () => {
       expect(roleMatchesNamespace(role, 'a@admin.nblao.invalid')).toBe(true)
       expect(roleMatchesNamespace(role, 'a@example.test')).toBe(false)
     }
-    for (const role of ['MANAGER', 'SALES', 'WAREHOUSE']) {
+    for (const role of ['MANAGER', 'SALES', 'WAREHOUSE', 'ACCOUNTANT']) {
       expect(roleMatchesNamespace(role, 'a@admin.nblao.invalid')).toBe(false)
       expect(roleMatchesNamespace(role, 'a@example.test')).toBe(true)
     }

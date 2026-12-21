@@ -100,7 +100,7 @@ describe('Admin requests for hidden or missing staff ids (statements inside tran
       expect(touchingTarget, operation.name).toHaveLength(1)
       expect(touchingTarget[0]).toMatch(/FROM "public"\."staff_users"/)
       expect(touchingTarget[0]).toMatch(/"role"/)
-      expect(touchingTarget[0]).toContain('"<TARGET>","MANAGER","SALES","WAREHOUSE"')
+      expect(touchingTarget[0]).toContain('"<TARGET>","MANAGER","SALES","WAREHOUSE","ACCOUNTANT"')
       // No existence check, nothing written, nothing about the hidden account loaded afterwards.
       expect(sql.some(line => /SELECT COUNT/i.test(line) && line.includes('staff_users'))).toBe(false)
       expect(sql.some(line => /^(INSERT|UPDATE|DELETE)\b/i.test(line) && !line.includes('"public"."sessions"'))).toBe(false)

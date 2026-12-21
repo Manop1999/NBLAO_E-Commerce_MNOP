@@ -838,6 +838,7 @@ const ROLE_LABELS: Record<StaffRole, string> = {
   MANAGER: "Manager",
   SALES: "Sales",
   WAREHOUSE: "Warehouse",
+  ACCOUNTANT: "Accountant",
 }
 
 const SignOutIcon = () => (

@@ -110,9 +110,10 @@ describe('role map (D12)', () => {
 
   it('grants the account-management permissions exactly as decided', () => {
     expect(holders('customers.view')).toEqual(['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'SALES'])
-    for (const code of ['customers.approve', 'customers.request_invite', 'customers.assign', 'customers.reset_password', 'audit.view'] as const) {
+    for (const code of ['customers.approve', 'customers.request_invite', 'customers.assign', 'customers.reset_password'] as const) {
       expect(holders(code), code).toEqual(['SUPER_ADMIN', 'ADMIN', 'MANAGER'])
     }
+    expect(holders('audit.view')).toEqual(['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'ACCOUNTANT'])
     // A direct invitation looks the email up across all customers, so only global-scope roles issue one; Managers
     // request invitations instead (no enumeration across Manager scopes).
     expect(holders('customers.invite')).toEqual(['SUPER_ADMIN', 'ADMIN'])
@@ -124,6 +125,29 @@ describe('role map (D12)', () => {
     }
   })
 
+  it('lets an Accountant see orders, payments and invoices but never edit products, prices or stock (P1-01)', () => {
+    const accountant = ROLE_PERMISSIONS.ACCOUNTANT
+    for (const code of ['orders.view', 'payments.view', 'payments.verify', 'invoices.view', 'invoices.export', 'orders.export', 'payments.export', 'reports.view'] as const) {
+      expect(accountant.has(code), code).toBe(true)
+    }
+    for (const code of PERMISSION_CODES) {
+      if (/^(catalog|prices|inventory|customers|quotes|rfq|promotions|coupons|loyalty|staff|teams|roles|permissions|import|settings|content|addresses)\./.test(code)) {
+        expect(accountant.has(code), code).toBe(false)
+      }
+    }
+    for (const code of ['orders.update_status', 'payments.record', 'payments.refund', 'audit.view_security', 'audit.export'] as const) {
+      expect(accountant.has(code), code).toBe(false)
+    }
+  })
+
+  it('lets only Accountant, Admin and Super Admin verify payments; Managers only view them (D-22)', () => {
+    expect(holders('payments.verify')).toEqual(['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'])
+    expect(ROLE_PERMISSIONS.MANAGER.has('payments.view')).toBe(true)
+    expect(ROLE_PERMISSIONS.MANAGER.has('payments.verify')).toBe(false)
+    expect(holders('payments.view')).toEqual(['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'ACCOUNTANT'])
+    expect(holders('invoices.view')).toEqual(['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT'])
+  })
+
   it('gives Super Admin everything, uses only known codes, and grants unknown roles nothing', () => {
     expect([...ROLE_PERMISSIONS.SUPER_ADMIN].sort()).toEqual([...PERMISSION_CODES].sort())
     for (const role of STAFF_ROLES) for (const code of ROLE_PERMISSIONS[role]) expect(PERMISSION_CODES).toContain(code)
@@ -132,8 +156,8 @@ describe('role map (D12)', () => {
     expect(ROLE_PERMISSIONS.WAREHOUSE.has('customers.view')).toBe(false)
   })
 
-  it('requires 2FA for Super Admin, Admin and Manager only', () => {
-    expect([...MFA_MANDATORY_ROLES].sort()).toEqual(['ADMIN', 'MANAGER', 'SUPER_ADMIN'])
+  it('requires 2FA for Super Admin, Admin, Manager and Accountant', () => {
+    expect([...MFA_MANDATORY_ROLES].sort()).toEqual(['ACCOUNTANT', 'ADMIN', 'MANAGER', 'SUPER_ADMIN'])
   })
 })
 
@@ -148,6 +172,7 @@ describe('data scopes', () => {
     expect(customerScope(actor('MANAGER'))).toEqual(unassigned)
     expect(customerScope(actor('SALES', 't1'))).toEqual({ assignedStaffId: 'me' })
     expect(customerScope(actor('WAREHOUSE'))).toBeNull()
+    expect(customerScope(actor('ACCOUNTANT'))).toBeNull()
   })
 
   it('never lets Sales see unassigned or other customers; Managers see their team plus unassigned', () => {
@@ -159,6 +184,8 @@ describe('data scopes', () => {
     expect(isCustomerInScope(actor('MANAGER', 't1'), { teamId: 't2', assignedStaffId: null })).toBe(false)
     expect(isCustomerInScope(actor('MANAGER'), { teamId: null, assignedStaffId: 'x' })).toBe(false)
     expect(isCustomerInScope(actor('WAREHOUSE'), unassigned)).toBe(false)
+    expect(isCustomerInScope(actor('ACCOUNTANT'), unassigned)).toBe(false)
+    expect(isCustomerInScope(actor('ACCOUNTANT', 't1'), { teamId: 't1', assignedStaffId: 'me' })).toBe(false)
   })
 
   it('limits Managers to operational events of their team; security events need audit.view_security', () => {
@@ -169,14 +196,20 @@ describe('data scopes', () => {
     expect(auditScope(actor('SALES'))).toBeNull()
     expect(auditScope(actor('WAREHOUSE'))).toBeNull()
   })
+
+  it('lets Accountants read payment, invoice and exchange-rate events of any category', () => {
+    const scope = { OR: [{ type: { startsWith: 'payment.' } }, { type: { startsWith: 'invoice.' } }, { type: { startsWith: 'fx_rate.' } }] }
+    expect(auditScope(actor('ACCOUNTANT'))).toEqual(scope)
+    expect(auditScope(actor('ACCOUNTANT', 't1'))).toEqual(scope)
+  })
 })
 
 describe('staff management rules (D-STAFF)', () => {
   const admin: StaffActor = { id: 'admin', role: 'ADMIN', teamId: null }
   const sa: StaffActor = { id: 'sa', role: 'SUPER_ADMIN', teamId: null }
 
-  it('lets Admin manage only Manager, Sales and Warehouse accounts', () => {
-    for (const role of ['MANAGER', 'SALES', 'WAREHOUSE'] as const) {
+  it('lets Admin manage only Manager, Sales, Warehouse and Accountant accounts', () => {
+    for (const role of ['MANAGER', 'SALES', 'WAREHOUSE', 'ACCOUNTANT'] as const) {
       expect(staffManagementRefusal(admin, null, { role })).toBeNull()
       expect(staffManagementRefusal(admin, { id: 'x', role }, { status: 'DISABLED' })).toBeNull()
     }
@@ -189,8 +222,8 @@ describe('staff management rules (D-STAFF)', () => {
 
   it('filters which staff accounts each role may list or inspect', () => {
     expect(staffVisibilityScope(sa)).toEqual({})
-    expect(staffVisibilityScope(admin)).toEqual({ role: { in: ['MANAGER', 'SALES', 'WAREHOUSE'] } })
-    for (const role of ['MANAGER', 'SALES', 'WAREHOUSE'] as const) expect(staffVisibilityScope({ id: 'x', role, teamId: 't' })).toBeNull()
+    expect(staffVisibilityScope(admin)).toEqual({ role: { in: ['MANAGER', 'SALES', 'WAREHOUSE', 'ACCOUNTANT'] } })
+    for (const role of ['MANAGER', 'SALES', 'WAREHOUSE', 'ACCOUNTANT'] as const) expect(staffVisibilityScope({ id: 'x', role, teamId: 't' })).toBeNull()
   })
 
   it('lets Super Admin manage every account but nobody change their own role or status', () => {

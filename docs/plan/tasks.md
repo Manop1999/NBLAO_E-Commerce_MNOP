@@ -65,7 +65,7 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 
 | ID | Task | Size | Status | Note |
 |---|---|---|---|---|
-| P1-01 | ACCOUNTANT role: enum, migration, permission map, data scope, tests | 1.5 | ⬜ | |
+| P1-01 | ACCOUNTANT role: enum, migration, permission map, data scope, tests | 1.5 | ✅ | Sees orders/payments/invoices (new `payments.view`, `invoices.view`, `invoices.export`), verifies payments, no catalog/price/stock/customer access; 2FA mandatory; audit scope `payment.`/`invoice.`/`fx_rate.` events; Manager loses `payments.verify` (D-22). |
 | P1-02 | 2FA mandatory for every staff role (today only 3 roles) | 1 | ⬜ | |
 | P1-03 | Admin › Staff screens: list, invite, change role, disable; wired to the `adminStaff` API | 3 | ⬜ | |
 | P1-04 | Admin › Audit log viewer: filter by actor/action/date, CSV export (permission-gated, itself audited) | 2 | ⬜ | |
@@ -131,6 +131,7 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | L-03 | Real data import, stock count, staff accounts and roles | 1 | ⬜ | |
 | L-04 | Staff training + short Lao user guide | 1 | ⬜ | |
 | L-05 | Soft launch Mon 22 Mar → public launch by 31 Mar | — | ⬜ | |
+| L-06 | NB TRD coexistence config (plan v3.02 §25.1): web prefixes `NBL-QTW-YYMM-NNN` (quotes), `NBL-INVW-YYMM-NNN` (invoices; D-05, accountant confirms by 15 Jan), `NBL-RFQW-YYMM-NNN` (RFQs) — same NBL-<code>-YYMM-NNN pattern as NB TRD (NBL-RFQ/QT/SO/PO/DN/INV/REC); D-14 default 30 days + per-customer `companies.quote_validity_days`; `companies.code` = CM code; `payment_terms_days` on import | 0.5 | ⬜ | Added 11 Dec 2026 · updated 11 Dec (v3.02) |
 
 ---
 
@@ -144,3 +145,4 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 - Email templates
 - Import rollback
 - Import quotation lines from Excel into a draft quotation (export only at launch, P3-06)
+- NB TRD data import (plan v3.02 §25.2, est. 12–16 days, after MVP is stable): multiple invoices per order + payment milestones (deposit, progress, final, retention with return date); partial payments (changes D-24) + payment deductions (transfer fee, withholding tax, discount) + auto-close ≤ 10,000 LAK; credit terms → `invoices.due_date` + aging by accounting period 26→25; receipts `NBL-REC-YYMM-NNN`; suppliers + purchase orders `NBL-PO-YYMM-NNNN` with actual FX and supplier payments (merge with "Purchase orders + receiving"); quotation follow-up + lost reason + statuses FOLLOWING/PARTIAL; numbered delivery notes `NBL-DN-YYMM-NNN` with partial delivery; period FX rate + actual FX; CSV import keyed by NB TRD UUIDs
