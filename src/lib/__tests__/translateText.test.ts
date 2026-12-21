@@ -6,6 +6,7 @@ import { CUSTOMER_STATUS_PHRASES, INVALID_STATUS_TEMPLATE, invalidStatusMessage,
 import { createTranslator, isSingleWordKey } from '../translateText'
 import { STAFF_TEXTS } from '../../admin/staffTexts'
 import { ROLE_LABELS, STATUS_LABELS } from '../../admin/staffRules'
+import { AUDIT_TEXTS, CATEGORY_LABELS, OUTCOME_LABELS } from '../../admin/auditTexts'
 
 const { translate } = createTranslator({ fromEnglish, exactOnly, templates: messageTemplates })
 const LANGS = ['lo', 'th'] as const
@@ -208,5 +209,44 @@ describe('Admin › Staff screen texts (P1-03)', () => {
       expect(body, component).toContain('ROLE_LABELS[role]')
       expect(body, component).toContain('data-i18n-skip')
     }
+  })
+
+  it('shows role names as written in ROLE_LABELS ("Super Admin"), never forced to capitals', () => {
+    const offenders = sourceFiles
+      .filter(file => /<Role(Name|Option)\b[^>]*\buppercase\b/.test(file.text))
+      .map(file => file.name)
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('Admin › Audit log screen texts (P1-04)', () => {
+  it('translates every static text, category and outcome label into Lao and Thai', () => {
+    const missing: string[] = []
+    for (const text of [...Object.values(AUDIT_TEXTS), ...Object.values(CATEGORY_LABELS), ...Object.values(OUTCOME_LABELS)]) {
+      for (const lang of LANGS) if (translate(text, lang) === text) missing.push(`${lang}: ${text}`)
+    }
+    expect(missing).toEqual([])
+  })
+
+  it('shows the audit wording, not an older shared-dictionary word for the same English text', () => {
+    // Shared dictionaries win over authExactTranslations; plain 'Action' / 'Subject' used to show other words.
+    expect(translate(AUDIT_TEXTS.colAction, 'lo')).toBe('ການກະທຳ')
+    expect(translate(AUDIT_TEXTS.colSubject, 'lo')).toBe('ເປົ້າໝາຍ')
+    expect(translate(AUDIT_TEXTS.colAction, 'th')).toBe('การกระทำ')
+    expect(translate(AUDIT_TEXTS.colSubject, 'th')).toBe('เป้าหมาย')
+    const shadowed: string[] = []
+    for (const text of [...Object.values(AUDIT_TEXTS), ...Object.values(CATEGORY_LABELS), ...Object.values(OUTCOME_LABELS)]) {
+      const own = authExactTranslations[text]
+      if (!own) continue
+      for (const lang of LANGS) if (translate(text, lang) !== own[lang]) shadowed.push(`${lang}: ${text}`)
+    }
+    expect(shadowed).toEqual([])
+  })
+
+  it('writes "ເຫດການ" for event in Lao, never the English word', () => {
+    const offenders = Object.entries(authExactTranslations)
+      .filter(([, local]) => /\bevents?\b/i.test(local.lo))
+      .map(([english]) => english)
+    expect(offenders).toEqual([])
   })
 })

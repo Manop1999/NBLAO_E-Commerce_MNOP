@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router-dom"
 import { AUTH_SOURCE, useAuth } from "../auth"
 import ApiCustomersPanel from "../admin/ApiCustomersPanel"
 import ApiStaffPanel from "../admin/ApiStaffPanel"
+import ApiAuditPanel from "../admin/ApiAuditPanel"
+import { canSeeAudit } from "../admin/auditRules"
 import { canSeeStaff } from "../admin/staffRules"
 import { RoleName } from "../admin/shared"
 import LanguageSwitcher from "../components/LanguageSwitcher"
@@ -227,6 +229,8 @@ const SECTIONS = [
   { id: "customers", label: "Customers", icon: <UsersIcon /> },
   // API mode only, and only for staff who may manage staff accounts (Super Admin, Admin); see visibleSections.
   { id: "staff", label: "Staff", icon: <UsersIcon /> },
+  // API mode only, for staff with audit.view (Super Admin, Admin, Manager, Accountant); see visibleSections.
+  { id: "audit", label: "Audit log", icon: <ReportsIcon /> },
   { id: "reports", label: "Reports", icon: <ReportsIcon /> },
   { id: "settings", label: "Settings", icon: <SettingsIcon /> },
 ]
@@ -796,6 +800,7 @@ const PANELS: Record<string, React.ReactNode> = {
   customers: AUTH_SOURCE === "api" ? <ApiCustomersPanel /> : <CustomersPanel />,
   // P1-03: staff accounts and teams through the local API.
   staff: AUTH_SOURCE === "api" ? <ApiStaffPanel /> : null,
+  audit: AUTH_SOURCE === "api" ? <ApiAuditPanel /> : null,
   reports: (
     <div className="font-display font-700 text-[22px]" style={{ color: NAVY }}>
       Reports — Coming Soon
@@ -863,7 +868,11 @@ export default function Admin() {
   }
 
   // The Staff section exists only in API mode and only for Super Admin / Admin (staff.manage); the server checks again.
-  const visibleSections = SECTIONS.filter(sec => sec.id !== "staff" || (AUTH_SOURCE === "api" && canSeeStaff(staff)))
+  const visibleSections = SECTIONS.filter(
+    sec =>
+      (sec.id !== "staff" || (AUTH_SOURCE === "api" && canSeeStaff(staff))) &&
+      (sec.id !== "audit" || (AUTH_SOURCE === "api" && canSeeAudit(staff))),
+  )
 
   const handleNav = (id: string) => {
     setActive(id)
@@ -1006,7 +1015,7 @@ export default function Admin() {
                 {displayName}
               </div>
               {staff && AUTH_SOURCE === "api" && (
-                <RoleName role={staff.role} className="block font-ui text-[10px] uppercase tracking-wider" style={{ color: "#94a3b8" }} />
+                <RoleName role={staff.role} className="block font-ui text-[10px]" style={{ color: "#94a3b8" }} />
               )}
             </div>
             <div

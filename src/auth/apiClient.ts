@@ -65,7 +65,28 @@ export function createAuthApiClient(options: ApiClientOptions = {}) {
     return data as T
   }
 
+  /** GET a file (e.g. a CSV export). Errors are JSON like every other answer. Nothing is cached or stored. */
+  async function download(path: string): Promise<{ blob: Blob; disposition: string | null }> {
+    let response: Response
+    try {
+      response = await doFetch(`${basePath}${path}`, { method: 'GET', headers: { accept: 'text/csv, application/json' }, credentials: 'same-origin', cache: 'no-store' })
+    } catch {
+      throw new ApiRequestError(0, 'network', 'The NB LAO service could not be reached. Is the local API running?')
+    }
+    if (!response.ok) {
+      let error: { code?: string; message?: string; issues?: { path: string; message: string }[]; stage?: string } | undefined
+      try {
+        error = ((await response.json()) as { error?: typeof error }).error
+      } catch {
+        error = undefined
+      }
+      throw new ApiRequestError(response.status, error?.code ?? 'error', error?.message ?? `Request failed (${response.status})`, error?.issues ?? [], error?.stage)
+    }
+    return { blob: await response.blob(), disposition: response.headers.get('content-disposition') }
+  }
+
   return {
+    download,
     get: <T>(path: string) => request<T>('GET', path),
     post: <T>(path: string, body: unknown = {}, scope?: CsrfScope) => request<T>('POST', path, body, scope),
     patch: <T>(path: string, body: unknown, scope?: CsrfScope) => request<T>('PATCH', path, body, scope),

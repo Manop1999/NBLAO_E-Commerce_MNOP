@@ -495,7 +495,7 @@ describe('local CLI functions', () => {
     expect(await h.prisma.session.count({ where: { staffId: people.sa2!.id, revokedReason: 'mfa_reset' } })).toBeGreaterThanOrEqual(2)
     expect((await sa2Agent.get('/api/auth/staff/session')).statusCode).toBe(401)
     expect((await second.get('/api/auth/staff/session')).statusCode).toBe(401)
-    expect(await h.prisma.auditEvent.count({ where: { subjectId: people.sa2!.id, type: 'mfa_reset', details: { path: ['via'], equals: 'cli' } } })).toBe(1)
+    expect(await h.prisma.auditEvent.count({ where: { subjectId: people.sa2!.id, type: 'mfa_reset', actorType: 'SYSTEM', actorId: null, details: { path: ['via'], equals: 'cli' } } })).toBe(1)
     // The next sign-in must enrol a new authenticator from scratch.
     const fresh2 = h.browser()
     expect((await fresh2.staffLogin(people.sa2!.email)).json().stage).toBe('MFA_ENROLLMENT_REQUIRED')

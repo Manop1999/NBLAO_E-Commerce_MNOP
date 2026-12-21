@@ -1,5 +1,5 @@
 /**
- * Staff accounts, teams and the audit log, under /api/admin/. The Admin › Staff screen (P1-03) is
+ * Staff accounts and teams, under /api/admin/ (the audit log moved to adminAudit.ts in P1-04). The Admin › Staff screen (P1-03) is
  * src/admin/ApiStaffPanel.tsx.
  *
  * D-STAFF: Admin manages Manager, Sales, Warehouse and Accountant accounts only; only a Super Admin manages Admin and Super
@@ -19,7 +19,7 @@ import { issueAccountToken } from './accountTokens.ts'
 import { recordAudit } from './audit.ts'
 import { normalizeEmail, type AuthContext, type Db } from './context.ts'
 import { parseWith, type Guards, type StaffRequest } from './http.ts'
-import { auditScope, staffManagementRefusal, staffVisibilityScope, STAFF_ROLES } from './roles.ts'
+import { staffManagementRefusal, staffVisibilityScope, STAFF_ROLES } from './roles.ts'
 import type { AttemptLimiter } from './lockout.ts'
 import { clearAllForAccount } from './mfaThrottle.ts'
 import { isPrivilegedEmail, isPrivilegedRole } from './privilegedNamespace.ts'
@@ -36,13 +36,6 @@ const updateBody = z
   .strictObject({ displayName: displayName.optional(), role: role.optional(), status: z.enum(['ACTIVE', 'SUSPENDED', 'DISABLED']).optional(), teamId: uuid.nullable().optional() })
   .refine(value => Object.values(value).some(field => field !== undefined), 'at least one field is required')
 const teamBody = z.strictObject({ name: z.string().trim().min(1).max(100) })
-const auditQuery = z.strictObject({
-  category: z.enum(['SECURITY', 'OPERATIONAL']).optional(),
-  from: z.iso.datetime().optional(),
-  to: z.iso.datetime().optional(),
-  subjectId: uuid.optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(100),
-})
 
 /** Arbitrary constant key for pg_advisory_xact_lock: serialises every Super Admin status/role change. */
 const SUPER_ADMIN_LOCK_KEY = 7_340_001
@@ -95,7 +88,7 @@ export interface AdminStaffOptions {
 }
 
 export function registerAdminStaffRoutes(app: FastifyInstance, ctx: AuthContext, guards: Guards, options: AdminStaffOptions): void {
-  const actorRef = (current: StaffRequest) => ({ type: 'STAFF' as const, id: current.actor.id })
+  const actorRef = (current: StaffRequest) => ({ type: 'STAFF' as const, id: current.actor.id, role: current.actor.role })
 
   function visibilityOf(current: StaffRequest) {
     const scope = staffVisibilityScope(current.actor)
@@ -298,45 +291,5 @@ export function registerAdminStaffRoutes(app: FastifyInstance, ctx: AuthContext,
       return created
     })
     return reply.code(201).send({ team: { id: team.id, name: team.name } })
-  })
-
-  // ---------------------------------------------------------------- audit log (read-only)
-
-  app.get('/api/admin/audit', async (request, reply) => {
-    const current = await guards.staff(request, reply, { permission: 'audit.view' })
-    const query = parseWith(auditQuery, request.query)
-    const scope = auditScope(current.actor)
-    if (!scope) throw new ApiError(403, 'forbidden', 'You do not have permission for this action')
-    // Accountants read payment/invoice events, which are SECURITY events; their scope already limits the rows by type.
-    if (query.category === 'SECURITY' && !current.permissions.has('audit.view_security') && current.actor.role !== 'ACCOUNTANT') throw new ApiError(403, 'forbidden', 'Security events need the audit.view_security permission')
-    const filters: Prisma.AuditEventWhereInput[] = [scope]
-    if (current.actor.role !== 'SUPER_ADMIN') {
-      // Only Super Admins see events about, or performed by, Super Admin and Admin accounts (consistent with staff
-      // visibility). Enforced in the query; events of customers and of other staff stay visible as scoped above.
-      const privileged = (await ctx.prisma.staffUser.findMany({ where: { role: { in: ['SUPER_ADMIN', 'ADMIN'] } }, select: { id: true } })).map(row => row.id)
-      if (privileged.length > 0) {
-        filters.push({ OR: [{ subjectId: null }, { subjectType: 'CUSTOMER' }, { subjectId: { notIn: privileged } }] })
-        filters.push({ OR: [{ actorId: null }, { actorType: 'CUSTOMER' }, { actorId: { notIn: privileged } }] })
-      }
-    }
-    if (query.category) filters.push({ category: query.category })
-    if (query.subjectId) filters.push({ subjectId: query.subjectId })
-    if (query.from || query.to) filters.push({ at: { ...(query.from ? { gte: new Date(query.from) } : {}), ...(query.to ? { lte: new Date(query.to) } : {}) } })
-    const rows = await ctx.prisma.auditEvent.findMany({ where: { AND: filters }, orderBy: [{ at: 'desc' }, { id: 'desc' }], take: query.limit })
-    return {
-      items: rows.map(row => ({
-        id: row.id,
-        at: row.at.toISOString(),
-        category: row.category,
-        type: row.type,
-        outcome: row.outcome,
-        actorType: row.actorType,
-        actorId: row.actorId,
-        subjectType: row.subjectType,
-        subjectId: row.subjectId,
-        teamId: row.teamId,
-        details: row.details,
-      })),
-    }
   })
 }

@@ -4,17 +4,24 @@
  *
  * Details never contain passwords, tokens, codes, hashes, secrets, cookies or IP addresses: keys that look like
  * any of these are dropped before writing.
+ *
+ * P1-04: every event by a staff member stores the staff member's role at that moment (`actor_role`), so the log
+ * keeps showing "Admin verified…" even after the role changes. A SYSTEM actor (a job of the system) has no id.
+ * `entity` names the business document (order, payment, invoice…) an event is about.
  */
-import type { AuditCategory, Prisma, SubjectType } from '../generated/prisma/client.ts'
+import type { AuditCategory, Prisma, StaffRole, SubjectType } from '../generated/prisma/client.ts'
 import type { Db } from './context.ts'
+
+export type AuditActor = { type: SubjectType; id: string; role?: StaffRole } | { type: 'SYSTEM' }
 
 export interface AuditInput {
   category: AuditCategory
   type: string
   outcome: 'success' | 'failure' | 'denied'
-  actor?: { type: SubjectType; id: string } | null
+  actor?: AuditActor | null
   subject?: { type: SubjectType; id: string } | null
   teamId?: string | null
+  entity?: { type: string; id: string } | null
   details?: Record<string, unknown>
   at: Date
 }
@@ -33,18 +40,28 @@ export function redactDetails(details: Record<string, unknown> | undefined): Pri
   return clean
 }
 
+async function staffRoleOf(db: Db, actor: AuditActor | null | undefined): Promise<StaffRole | null> {
+  if (!actor || actor.type !== 'STAFF') return null
+  if (actor.role) return actor.role
+  return (await db.staffUser.findUnique({ where: { id: actor.id }, select: { role: true } }))?.role ?? null
+}
+
 export async function recordAudit(db: Db, event: AuditInput): Promise<void> {
+  const actor = event.actor ?? null
   await db.auditEvent.create({
     data: {
       at: event.at,
       category: event.category,
       type: event.type,
       outcome: event.outcome,
-      actorType: event.actor?.type ?? null,
-      actorId: event.actor?.id ?? null,
+      actorType: actor?.type ?? null,
+      actorId: actor && actor.type !== 'SYSTEM' ? actor.id : null,
+      actorRole: await staffRoleOf(db, actor),
       subjectType: event.subject?.type ?? null,
       subjectId: event.subject?.id ?? null,
       teamId: event.teamId ?? null,
+      entityType: event.entity?.type ?? null,
+      entityId: event.entity?.id ?? null,
       details: redactDetails(event.details),
     },
   })

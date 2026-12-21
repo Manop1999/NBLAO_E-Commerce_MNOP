@@ -172,6 +172,14 @@ enum TokenPurpose {
   INVITATION
 }
 
+/// Who performed an audited action. SYSTEM (P1-04) is a job of the system itself (no id); it exists only here, never
+/// in SubjectType (account tokens and sessions belong to a staff member or a customer).
+enum AuditActorType {
+  STAFF
+  CUSTOMER
+  SYSTEM
+}
+
 enum AuditCategory {
   SECURITY
   OPERATIONAL
@@ -405,16 +413,24 @@ model AuditEvent {
   category    AuditCategory
   type        String
   outcome     String
-  actorType   SubjectType?  @map("actor_type")
+  actorType   AuditActorType? @map("actor_type")
   actorId     String?       @map("actor_id") @db.Uuid
+  // Role of a staff actor when the event happened (P1-04); null for older rows and non-staff actors.
+  actorRole   StaffRole?    @map("actor_role")
   subjectType SubjectType?  @map("subject_type")
   subjectId   String?       @map("subject_id") @db.Uuid
   // Copied at write time so Manager read access can be scoped by team.
   teamId      String?       @map("team_id") @db.Uuid
   // Never passwords, tokens, codes, hashes or full IP addresses.
   details     Json          @default("{}")
+  // The business document the event is about (P1-04): order, payment, invoice… Both set or both null.
+  entityType  String?       @map("entity_type")
+  entityId    String?       @map("entity_id") @db.Uuid
 
   @@index([category, at])
+  @@index([actorId, at])
+  @@index([type, at])
+  @@index([entityType, entityId, at])
   @@index([teamId, at])
   @@index([subjectId])
   @@map("audit_events")
