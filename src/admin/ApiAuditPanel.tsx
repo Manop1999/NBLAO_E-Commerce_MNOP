@@ -66,7 +66,7 @@ function ActorCell({ item, onFilter }: { item: AuditItem; onFilter: (actorId: st
       {label.role && (
         <>
           {' '}
-          <RoleName role={label.role} className="font-ui text-[10px] uppercase tracking-wider" style={{ color: '#94a3b8' }} />
+          <RoleName role={label.role} className="font-ui text-[10px]" style={{ color: '#94a3b8' }} />
         </>
       )}
     </span>

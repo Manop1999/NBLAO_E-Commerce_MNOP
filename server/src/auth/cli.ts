@@ -67,7 +67,7 @@ export async function createFirstSuperAdmin(
     const staff = await tx.staffUser.create({
       data: { email, displayName, role: 'SUPER_ADMIN', status: 'ACTIVE', passwordHash, mustChangePassword: true, passwordChangedAt: now, createdAt: now },
     })
-    await recordAudit(tx, { at: now, category: 'SECURITY', type: 'staff_created', outcome: 'success', subject: { type: 'STAFF', id: staff.id }, details: { role: 'SUPER_ADMIN', via: 'cli' } })
+    await recordAudit(tx, { at: now, category: 'SECURITY', type: 'staff_created', outcome: 'success', actor: { type: 'SYSTEM' }, subject: { type: 'STAFF', id: staff.id }, details: { role: 'SUPER_ADMIN', via: 'cli' } })
     return { id: staff.id, email: staff.email }
   })
 }
@@ -82,7 +82,7 @@ export async function resetSuperAdminMfa(prisma: PrismaClient, emailInput: strin
     await tx.staffMfa.deleteMany({ where: { staffId: staff.id } })
     await clearAllForAccount(tx, staff.id)
     await revokeAllSessions(tx, now, { subjectType: 'STAFF', staffId: staff.id }, 'mfa_reset')
-    await recordAudit(tx, { at: now, category: 'SECURITY', type: 'mfa_reset', outcome: 'success', subject: { type: 'STAFF', id: staff.id }, details: { via: 'cli' } })
+    await recordAudit(tx, { at: now, category: 'SECURITY', type: 'mfa_reset', outcome: 'success', actor: { type: 'SYSTEM' }, subject: { type: 'STAFF', id: staff.id }, details: { via: 'cli' } })
   })
 }
 

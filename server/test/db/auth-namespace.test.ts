@@ -67,6 +67,10 @@ describe('first Super Admin (CLI)', () => {
       const created = await createFirstSuperAdmin(h.prisma, h.hasher, { email: h.staffEmail('first-sa', 'SUPER_ADMIN'), displayName: 'First SA', password: PASSWORD }, new Date(h.clock.ms))
       expect(created.email.endsWith(PRIVILEGED_EMAIL_SUFFIX)).toBe(true)
       expect(await h.prisma.staffUser.findUniqueOrThrow({ where: { id: created.id } })).toMatchObject({ role: 'SUPER_ADMIN', mustChangePassword: true })
+      // Nobody is signed in on the command line: the audit log shows the system, not an unknown actor.
+      const events = await h.prisma.auditEvent.findMany({ where: { subjectId: created.id, type: 'staff_created' } })
+      expect(events).toHaveLength(1)
+      expect(events[0]).toMatchObject({ actorType: 'SYSTEM', actorId: null, actorRole: null, outcome: 'success', details: { role: 'SUPER_ADMIN', via: 'cli' } })
     }
     await expect(
       createFirstSuperAdmin(h.prisma, h.hasher, { email: h.staffEmail('second-sa', 'SUPER_ADMIN'), displayName: 'Second SA', password: PASSWORD }, new Date(h.clock.ms)),

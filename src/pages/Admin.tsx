@@ -1015,7 +1015,7 @@ export default function Admin() {
                 {displayName}
               </div>
               {staff && AUTH_SOURCE === "api" && (
-                <RoleName role={staff.role} className="block font-ui text-[10px] uppercase tracking-wider" style={{ color: "#94a3b8" }} />
+                <RoleName role={staff.role} className="block font-ui text-[10px]" style={{ color: "#94a3b8" }} />
               )}
             </div>
             <div

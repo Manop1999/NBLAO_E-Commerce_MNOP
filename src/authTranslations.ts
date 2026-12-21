@@ -207,8 +207,10 @@ export const authExactTranslations: Record<string, { lo: string; th: string }> =
   'Time': { lo: 'ເວລາ', th: 'เวลา' },
   'Outcome': { lo: 'ຜົນ', th: 'ผลลัพธ์' },
   'Performed by': { lo: 'ຜູ້ເຮັດ', th: 'ผู้ดำเนินการ' },
-  'Subject': { lo: 'ເປົ້າໝາຍ', th: 'เป้าหมาย' },
-  'From': { lo: 'ຈາກ', th: 'จาก' },
+  // Column headings: plain 'Action' / 'Subject' already mean other things in the shared dictionaries (which win).
+  'Action taken': { lo: 'ການກະທຳ', th: 'การกระทำ' },
+  'Target': { lo: 'ເປົ້າໝາຍ', th: 'เป้าหมาย' },
+  'From': { lo: 'ຈາກ', th: 'เริ่มต้น' },
   'To': { lo: 'ເຖິງ', th: 'ถึง' },
   'All actions': { lo: 'ທຸກການກະທຳ', th: 'ทุกการกระทำ' },
   'All outcomes': { lo: 'ທຸກຜົນ', th: 'ทุกผลลัพธ์' },
