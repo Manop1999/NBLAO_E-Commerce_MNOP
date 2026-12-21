@@ -435,3 +435,78 @@ model AuditEvent {
   @@index([subjectId])
   @@map("audit_events")
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Master data (P1-05, data-model-mvp.md §5 and §2.3). Public read-only API; rows are never deleted (active = false).
+// Provinces, districts and villages come from `pnpm master:import` (files in prisma/master-data/); units are seeded
+// by the migration. Thai names are optional for places: no official Thai source exists (shown in English instead).
+
+model Province {
+  id        String     @id @default(uuid()) @db.Uuid
+  // Official code (Lao Statistics Bureau), e.g. "01".
+  code      String     @unique
+  nameLo    String     @map("name_lo")
+  nameEn    String     @map("name_en")
+  nameTh    String?    @map("name_th")
+  sortOrder Int        @default(0) @map("sort_order")
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  districts District[]
+
+  @@map("provinces")
+}
+
+model District {
+  id         String    @id @default(uuid()) @db.Uuid
+  provinceId String    @map("province_id") @db.Uuid
+  province   Province  @relation(fields: [provinceId], references: [id], onDelete: Restrict)
+  // Official code, e.g. "0101".
+  code       String    @unique
+  nameLo     String    @map("name_lo")
+  nameEn     String    @map("name_en")
+  nameTh     String?   @map("name_th")
+  sortOrder  Int       @default(0) @map("sort_order")
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  villages   Village[]
+
+  @@index([provinceId, sortOrder])
+  @@map("districts")
+}
+
+model Village {
+  id         String   @id @default(uuid()) @db.Uuid
+  districtId String   @map("district_id") @db.Uuid
+  district   District @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  // Official code when the source has one.
+  code       String?  @unique
+  nameLo     String   @map("name_lo")
+  nameEn     String?  @map("name_en")
+  nameTh     String?  @map("name_th")
+  sortOrder  Int      @default(0) @map("sort_order")
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([districtId, nameLo])
+  @@map("villages")
+}
+
+model UnitOfMeasure {
+  id        String   @id @default(uuid()) @db.Uuid
+  // Shown as is in every language, e.g. "PCS", "M" (CHECK: 1-10 capital letters or digits).
+  code      String   @unique
+  nameLo    String   @map("name_lo")
+  nameEn    String   @map("name_en")
+  nameTh    String   @map("name_th")
+  // Digits after the decimal point that can be sold (D-20: quantities are stored as qty_minor). CHECK 0-3.
+  decimals  Int      @db.SmallInt
+  sortOrder Int      @default(0) @map("sort_order")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("units_of_measure")
+}

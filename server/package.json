@@ -17,6 +17,7 @@
     "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/db.ts migrate",
     "db:seed": "node --env-file-if-exists=.env --import tsx scripts/db.ts seed",
     "db:reset": "node --env-file-if-exists=.env --import tsx scripts/db.ts reset",
+    "master:import": "node --env-file-if-exists=.env --import tsx scripts/master.ts",
     "auth:setup-keys": "node --import tsx scripts/auth.ts setup-keys",
     "auth:create-super-admin": "node --env-file-if-exists=.env --import tsx scripts/auth.ts create-super-admin",
     "auth:reset-super-admin-mfa": "node --env-file-if-exists=.env --import tsx scripts/auth.ts reset-super-admin-mfa",

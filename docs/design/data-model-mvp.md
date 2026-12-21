@@ -90,6 +90,7 @@ Migration ຈະຂຽນເທື່ອລະວຽກ ໃນ Phase 1–3 (ເ�
 
 - ປະລິມານ (quantity) ທຸກບ່ອນເກັບເປັນ **ຈຳນວນເຕັມ ໃນໜ່ວຍນ້ອຍສຸດ** (`qty_minor BIGINT`), ຄືກັບເງິນ: 2.50 ມ ກັບ `decimals = 2` → `250`. **[D-20]**
 - MVP ບໍ່ມີການແປງໜ່ວຍ (ກ່ອງ → ອັນ). ⚓ ຖ້າຕ້ອງການພາຍຫຼັງ: table `unit_conversions`.
+- ✔ P1-05: 18 ຫົວໜ່ວຍເລີ່ມຕົ້ນ seed ໃນ migration (ກວມ 9 ໝວດຂອງ NB LAO): PCS, UNIT, SET, PAIR, BOX, PACK, CARTON, ROLL, M (2), LENGTH, SHEET, REAM, KG (3), L (3), BOTTLE, CAN, DRUM, LOT. ຕົວເລກໃນວົງເລັບ = `decimals`, ອັນອື່ນ = 0. ລະຫັດເປັນອັງກິດທຸກພາສາ. CHECK: `code` `^[A-Z0-9]{1,10}$`, `decimals` 0–3.
 
 ---
 
@@ -193,6 +194,13 @@ tasks.md ລະບຸ "customer groups and price groups". ແນະນຳ: **ໃ
 
 - ແຫຼ່ງຂໍ້ມູນ: ລາຍຊື່ທາງການ ຂອງ ແຂວງ/ເມືອງ/ບ້ານ (seed ໃນ P1-05). ບ້ານມີຫຼາຍພັນ → seed ຈາກໄຟລ໌ CSV ດ້ວຍ `src/csv/parse.ts`. **[D-21]**
 - ຂໍ້ມູນຫຼັກ ອ່ານໄດ້ທຸກຄົນ (API ສາທາລະນະ); ແກ້ໄດ້ສະເພາະ Admin.
+- ✔ P1-05 (21 ທ.ວ 2026):
+  - ແຂວງ 18 / ເມືອງ 148 ຈາກ HDX COD-AB (ຂໍ້ມູນຂອງ ກົມແຜນທີ່ແຫ່ງຊາດ NGD, ອັບເດດ 18 ທ.ວ 2026), ລະຫັດທາງການ (`01`, `0101`), ຊື່ລາວ + ອັງກິດ. ແຫຼ່ງ ແລະ ຈຸດທີ່ຕ້ອງກວດ: `server/prisma/master-data/SOURCES.md`; ທີມກວດ (L-10).
+  - `name_th` ວ່າງໄດ້ ສຳລັບ ແຂວງ/ເມືອງ/ບ້ານ (ບໍ່ມີແຫຼ່ງທາງການພາສາໄທ) → ໜ້າຈໍພາສາໄທສະແດງຊື່ອັງກິດ. ບ້ານ: `name_en` ວ່າງໄດ້ນຳ.
+  - ບ້ານ: table ສ້າງແລ້ວ ແຕ່ຍັງຫວ່າງ → ບ້ານເປັນຂໍ້ຄວາມ (D-21) ຈົນກວ່າຈະນຳເຂົ້າ `villages.csv` (L-11).
+  - ເພີ່ມຈາກແບບ: `sort_order` ໃນທຸກ table; CHECK ລະຫັດ (`^[A-Z0-9]{1,16}$`) ແລະ ຊື່ບໍ່ວ່າງ; FK RESTRICT (ລຶບແຂວງທີ່ມີເມືອງບໍ່ໄດ້).
+  - ນຳເຂົ້າດ້ວຍ `pnpm master:import` (ເບິ່ງກ່ອນ / ຂຽນທັງໝົດ ຫຼື ບໍ່ຂຽນເລີຍ, audit `master_data.imported` actor SYSTEM, ບໍ່ລຶບແຖວ). API: `GET /api/master/provinces`, `…/provinces/:code/districts`, `…/districts/:code/villages`, `…/units`.
+  - ⚓ ຕາແສງ (ຂັ້ນລະຫວ່າງ ເມືອງ ແລະ ບ້ານ, ສ້າງແຕ່ 2025): ຍັງບໍ່ມີ table; ເພີ່ມໄດ້ພາຍຫຼັງ.
 
 ### 5.1 ຂໍ້ມູນບໍລິສັດຜູ້ຂາຍ (`company_profile`) **[D-26]**
 ຂໍ້ມູນຂອງ NB LAO ທີ່ພິມໃນ header, footer ແລະ ບ່ອນລາຍເຊັນ ຂອງໃບສະເໜີລາຄາ ແລະ ໃບເກັບເງິນ. ບໍ່ຂຽນຕາຍໃນ template ຫຼື ໂຄ້ດ.
@@ -894,7 +902,7 @@ erDiagram
 |---|---|
 | P1-01 | enum `StaffRole` + `ACCOUNTANT`; permission ໃໝ່ `payments.view`, `invoices.view`, `invoices.export`; MANAGER ບໍ່ມີ `payments.verify` ອີກ (ຢືນຢັນການຊຳລະ = ACCOUNTANT/ADMIN/SUPER_ADMIN) |
 | P1-04 | `audit_events`: `entity_type`, `entity_id`, `actor_role`, enum `AuditActorType` (+ SYSTEM), index ຕົວກອງ ✔ |
-| P1-05 | `provinces`, `districts`, `villages`, `units_of_measure` (+ seed) |
+| P1-05 | `provinces`, `districts`, `villages`, `units_of_measure` (+ seed) ✔ |
 | P1-06 | `shipping_zones`, `shipping_zone_areas`, `shipping_rates`, `pickup_points`, `carriers` |
 | P2-01 | `categories`: `created_by_*`, ການເຊື່ອງ (`active`) |
 | P2-02 | `products` / `product_variants`: ຊື່ lo/th, `unit_id`, `weight_grams`, `cost_minor`, default variant, `created_by_*` |

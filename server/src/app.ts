@@ -4,7 +4,8 @@
  *
  * Routes: GET /api/health and GET /api/ready (Phase 1B A5); with a `catalog` reader, the public read-only
  * GET /api/products and GET /api/brands (Phase 1D); with `auth`, the authentication and admin API under
- * /api/auth and /api/admin (Phase 1E). No CORS: the browser reaches the API same-origin through the Vite proxy.
+ * /api/auth and /api/admin (Phase 1E); with master, the public read-only master data under /api/master (P1-05).
+ * No CORS: the browser reaches the API same-origin through the Vite proxy.
  */
 import Fastify, { type FastifyInstance } from 'fastify'
 import { authPlugin, type AuthPluginOptions } from './auth/plugin.ts'
@@ -12,6 +13,7 @@ import { registerCatalogRoutes } from './catalog/routes.ts'
 import type { CatalogReader } from './catalog/reader.ts'
 import type { AppConfig } from './config.ts'
 import { installErrorHandlers } from './errors.ts'
+import { registerMasterRoutes, type MasterReader } from './master/routes.ts'
 
 export interface AppOptions {
   logLevel?: AppConfig['logLevel']
@@ -23,6 +25,8 @@ export interface AppOptions {
   readyTimeoutMs?: number
   /** Public catalog reads. Omitted in tests that only cover health/readiness. */
   catalog?: CatalogReader
+  /** Public master data reads (provinces, districts, villages, units). */
+  master?: MasterReader
   /** Authentication and admin API. Omitted in tests that do not need it. */
   auth?: AuthPluginOptions
 }
@@ -68,8 +72,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   installErrorHandlers(app)
 
+  // Nothing is cached unless a route says so explicitly (only public master data does).
   app.addHook('onSend', async (_request, reply) => {
-    reply.header('cache-control', 'no-store')
+    if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store')
   })
 
   // Liveness: the process is up and serving requests. Never depends on the database.
@@ -87,6 +92,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
   })
 
   if (options.catalog) registerCatalogRoutes(app, options.catalog)
+  if (options.master) registerMasterRoutes(app, options.master)
   if (options.auth) app.register(authPlugin, options.auth)
 
   return app
