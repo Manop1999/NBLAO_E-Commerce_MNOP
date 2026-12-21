@@ -4,6 +4,8 @@ import { authExactTranslations, authMessageTemplates } from '../../authTranslati
 import { exactOnly, fromEnglish, messageTemplates } from '../dictionaries'
 import { CUSTOMER_STATUS_PHRASES, INVALID_STATUS_TEMPLATE, invalidStatusMessage, type CustomerStatusName } from '../../../server/src/auth/customerStatusText'
 import { createTranslator, isSingleWordKey } from '../translateText'
+import { STAFF_TEXTS } from '../../admin/staffTexts'
+import { STATUS_LABELS } from '../../admin/staffRules'
 
 const { translate } = createTranslator({ fromEnglish, exactOnly, templates: messageTemplates })
 const LANGS = ['lo', 'th'] as const
@@ -156,5 +158,23 @@ describe('display translation: short words never leak into unrelated English tex
       expect(local.th.trim(), english).not.toBe('')
       expect(local.lo, english).not.toBe(english)
     }
+  })
+})
+
+describe('Admin › Staff screen texts (P1-03)', () => {
+  it('translates every static text and status label of the staff screen into Lao and Thai', () => {
+    const missing: string[] = []
+    for (const text of [...Object.values(STAFF_TEXTS), ...Object.values(STATUS_LABELS)]) {
+      for (const lang of LANGS) if (translate(text, lang) === text) missing.push(`${lang}: ${text}`)
+    }
+    expect(missing).toEqual([])
+  })
+
+  it('uses "ເຂົ້າລະບົບ" for sign in, never "ເຂົ້າສູ່ລະບົບ", anywhere in the frontend source', () => {
+    const srcDir = new URL('../../', import.meta.url)
+    const offenders = (readdirSync(srcDir, { recursive: true }) as string[])
+      .filter(name => /\.(ts|tsx)$/.test(name) && !name.includes('__tests__'))
+      .filter(name => readFileSync(new URL(name.replace(/\\/g, '/'), srcDir), 'utf8').includes('ເຂົ້າສູ່ລະບົບ'))
+    expect(offenders).toEqual([])
   })
 })

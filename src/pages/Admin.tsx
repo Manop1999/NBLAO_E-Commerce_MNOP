@@ -1,8 +1,10 @@
 import { useState } from "react"
 import BrandLogo from "../components/BrandLogo"
 import { Link, useNavigate } from "react-router-dom"
-import { AUTH_SOURCE, useAuth, type StaffRole } from "../auth"
+import { AUTH_SOURCE, useAuth } from "../auth"
 import ApiCustomersPanel from "../admin/ApiCustomersPanel"
+import ApiStaffPanel from "../admin/ApiStaffPanel"
+import { canSeeStaff, ROLE_LABELS } from "../admin/staffRules"
 import { ORDERS, QUOTATIONS } from "../data"
 import { useStore } from "../store"
 import { CATALOG_SOURCE } from "../catalog/source"
@@ -221,6 +223,8 @@ const SECTIONS = [
   { id: "loyalty", label: "Loyalty", icon: <UsersIcon /> },
   { id: "quotations", label: "Quotations", icon: <QuoteIcon /> },
   { id: "customers", label: "Customers", icon: <UsersIcon /> },
+  // API mode only, and only for staff who may manage staff accounts (Super Admin, Admin); see visibleSections.
+  { id: "staff", label: "Staff", icon: <UsersIcon /> },
   { id: "reports", label: "Reports", icon: <ReportsIcon /> },
   { id: "settings", label: "Settings", icon: <SettingsIcon /> },
 ]
@@ -788,6 +792,8 @@ const PANELS: Record<string, React.ReactNode> = {
   quotations: <QuotationsPanel />,
   // API mode: real accounts, approvals and assignment through the local API (Phase 1E).
   customers: AUTH_SOURCE === "api" ? <ApiCustomersPanel /> : <CustomersPanel />,
+  // P1-03: staff accounts and teams through the local API.
+  staff: AUTH_SOURCE === "api" ? <ApiStaffPanel /> : null,
   reports: (
     <div className="font-display font-700 text-[22px]" style={{ color: NAVY }}>
       Reports — Coming Soon
@@ -832,14 +838,6 @@ const CloseMenuIcon = () => (
   </svg>
 )
 
-const ROLE_LABELS: Record<StaffRole, string> = {
-  SUPER_ADMIN: "Super Admin",
-  ADMIN: "Admin",
-  MANAGER: "Manager",
-  SALES: "Sales",
-  WAREHOUSE: "Warehouse",
-  ACCOUNTANT: "Accountant",
-}
 
 const SignOutIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -861,6 +859,9 @@ export default function Admin() {
     await adminLogout()
     navigate("/admin/login", { replace: true })
   }
+
+  // The Staff section exists only in API mode and only for Super Admin / Admin (staff.manage); the server checks again.
+  const visibleSections = SECTIONS.filter(sec => sec.id !== "staff" || (AUTH_SOURCE === "api" && canSeeStaff(staff)))
 
   const handleNav = (id: string) => {
     setActive(id)
@@ -890,7 +891,7 @@ export default function Admin() {
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-4">
-        {SECTIONS.map((sec) => (
+        {visibleSections.map((sec) => (
           <button
             key={sec.id}
             onClick={() => handleNav(sec.id)}
@@ -993,7 +994,7 @@ export default function Admin() {
               className="font-display font-700 text-[14px] lg:text-[15px]"
               style={{ color: NAVY }}
             >
-              {SECTIONS.find((s) => s.id === active)?.label}
+              {visibleSections.find((s) => s.id === active)?.label}
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -1027,7 +1028,7 @@ export default function Admin() {
         </div>
 
         {/* Panel */}
-        <div className="p-4 sm:p-6 lg:p-8">{PANELS[active]}</div>
+        <div className="p-4 sm:p-6 lg:p-8">{visibleSections.some(sec => sec.id === active) ? PANELS[active] : null}</div>
       </main>
     </div>
   )

@@ -17,9 +17,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth'
 import { ApiRequestError, authApi, describeError } from '../auth/apiClient'
 import { Modal } from '../components/Modal'
-
-const NAVY = 'var(--nb-navy)'
-const BLUE = 'var(--nb-primary)'
+import { BLUE, ErrorText, inputClass, inputStyle, LinkDialog, NAVY, smallButton, StepUpDialog, type IssuedLink } from './shared'
 
 type CustomerStatus = 'INVITED' | 'PENDING' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED'
 
@@ -76,11 +74,6 @@ interface CustomerPage {
   pageSize: number
 }
 
-interface IssuedLink {
-  path: string
-  expiresAt: string
-}
-
 interface AssignmentOptions {
   teams: { id: string; name: string }[]
   staff: { id: string; displayName: string; role: string; teamId: string | null }[]
@@ -108,89 +101,12 @@ const ACTION_NOTICES = {
   reactivate: 'Customer reactivated.',
 } as const
 
-const fullLink =(link: IssuedLink) => `${window.location.origin}${import.meta.env.BASE_URL}${link.path}`
-
-const inputClass = 'rounded-md w-full font-ui text-[13px] px-3 py-2 outline-none'
-const inputStyle = { border: '1px solid var(--nb-border)', color: NAVY, background: '#fff' }
-const smallButton = 'rounded-sm font-ui text-[11px] font-600 px-2.5 py-1 whitespace-nowrap'
-
 function StatusBadge({ status }: { status: CustomerStatus }) {
   const [background, color] = STATUS_COLORS[status]
   return (
     <span className="inline-block rounded-sm font-ui text-[10px] font-700 tracking-wide uppercase px-2 py-0.5" style={{ background, color }}>
       {STATUS_LABELS[status]}
     </span>
-  )
-}
-
-function ErrorText({ message }: { message: string }) {
-  if (!message) return null
-  return <div role="alert" className="rounded-md mb-3 px-3 py-2 font-ui text-[12px]" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c' }}>{message}</div>
-}
-
-/** Fresh 2FA confirmation for sensitive actions (valid for 5 minutes on the server). */
-function StepUpDialog({ open, onClose, onConfirmed }: { open: boolean; onClose: () => void; onConfirmed: () => void }) {
-  const { refreshStaff } = useAuth()
-  const [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault()
-    setBusy(true)
-    setError('')
-    try {
-      await authApi.post('/auth/staff/mfa/verify', { code: code.trim() }, 'staff')
-      setCode('')
-      await refreshStaff()
-      onConfirmed()
-    } catch (err) {
-      setError(describeError(err))
-      await refreshStaff()
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Modal open={open} onClose={onClose} title="Confirm with your authenticator" maxWidth={420}>
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <p className="font-ui text-[13px]" style={{ color: 'var(--nb-text-secondary)' }}>This action needs a fresh two-factor confirmation. Enter the current code from your authenticator app.</p>
-        <ErrorText message={error} />
-        <input value={code} onChange={e => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={20} className={inputClass} style={inputStyle} placeholder="123456" aria-label="Authentication code" data-i18n-skip />
-        <button type="submit" disabled={busy || !code.trim()} className="rounded-md font-ui text-[13px] font-600 py-2.5 text-white disabled:opacity-50" style={{ background: BLUE }}>
-          {busy ? 'Please wait…' : 'Confirm'}
-        </button>
-      </form>
-    </Modal>
-  )
-}
-
-function LinkDialog({ link, title, onClose }: { link: IssuedLink | null; title: string; onClose: () => void }) {
-  const [copied, setCopied] = useState(false)
-  if (!link) return null
-  const url = fullLink(link)
-  return (
-    <Modal open onClose={onClose} title={title} maxWidth={560}>
-      <p className="font-ui text-[13px] mb-3" style={{ color: 'var(--nb-text-secondary)' }}>
-        This link is shown only once and works only once. Share it only with this person, through a channel you trust. It expires on{' '}
-        <span data-i18n-skip>{new Date(link.expiresAt).toLocaleString()}</span>.
-      </p>
-      <code data-i18n-skip className="block rounded-md px-3 py-2.5 font-mono text-[12px] break-all select-all mb-3" style={{ background: 'var(--nb-surface)', border: '1px solid var(--nb-border)', color: NAVY }}>
-        {url}
-      </code>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => void navigator.clipboard?.writeText(url).then(() => setCopied(true))}
-          className="rounded-md font-ui text-[12px] font-600 px-4 py-2 text-white"
-          style={{ background: BLUE }}
-        >
-          {copied ? 'Copied' : 'Copy link'}
-        </button>
-        <button type="button" onClick={onClose} className="rounded-md font-ui text-[12px] px-4 py-2" style={{ border: '1px solid var(--nb-border)', color: '#475569' }}>
-          Done
-        </button>
-      </div>
-    </Modal>
   )
 }
 
