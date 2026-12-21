@@ -17,6 +17,7 @@ import {
 } from '../../src/auth/roles'
 import { CUSTOMER_REMEMBERED_SESSION, CUSTOMER_SESSION, sessionPolicy, STAFF_SESSION } from '../../src/auth/sessions'
 import { nextStaffStage } from '../../src/auth/staffAuth'
+import { effectiveStage } from '../../src/auth/http'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -100,7 +101,10 @@ describe('session policies (plan §4)', () => {
     expect(nextStaffStage({ role: 'ADMIN', mustChangePassword: true, mfa: enrolled }, true)).toBe('PASSWORD_CHANGE_REQUIRED')
     expect(nextStaffStage({ role: 'SUPER_ADMIN', mustChangePassword: true, mfa: null }, false)).toBe('PASSWORD_CHANGE_REQUIRED')
     expect(nextStaffStage({ role: 'MANAGER', mustChangePassword: false, mfa: null }, false)).toBe('MFA_ENROLLMENT_REQUIRED')
-    expect(nextStaffStage({ role: 'SALES', mustChangePassword: false, mfa: null }, false)).toBe('FULL')
+    expect(nextStaffStage({ role: 'SALES', mustChangePassword: false, mfa: null }, false)).toBe('MFA_ENROLLMENT_REQUIRED')
+    expect(nextStaffStage({ role: 'WAREHOUSE', mustChangePassword: false, mfa: null }, false)).toBe('MFA_ENROLLMENT_REQUIRED')
+    expect(nextStaffStage({ role: 'SALES', mustChangePassword: true, mfa: null }, false)).toBe('PASSWORD_CHANGE_REQUIRED')
+    expect(nextStaffStage({ role: 'SALES', mustChangePassword: false, mfa: enrolled }, true)).toBe('FULL')
     expect(nextStaffStage({ role: 'WAREHOUSE', mustChangePassword: false, mfa: enrolled }, false)).toBe('MFA_REQUIRED')
   })
 })
@@ -156,8 +160,18 @@ describe('role map (D12)', () => {
     expect(ROLE_PERMISSIONS.WAREHOUSE.has('customers.view')).toBe(false)
   })
 
-  it('requires 2FA for Super Admin, Admin, Manager and Accountant', () => {
-    expect([...MFA_MANDATORY_ROLES].sort()).toEqual(['ACCOUNTANT', 'ADMIN', 'MANAGER', 'SUPER_ADMIN'])
+  it('requires 2FA for every staff role (P1-02)', () => {
+    expect([...MFA_MANDATORY_ROLES].sort()).toEqual([...STAFF_ROLES].sort())
+    for (const role of STAFF_ROLES) expect(MFA_MANDATORY_ROLES.has(role), role).toBe(true)
+  })
+
+  it('tightens an open FULL session of any staff member without 2FA to forced enrolment', () => {
+    for (const role of STAFF_ROLES) {
+      expect(effectiveStage({ stage: 'FULL' }, { role, mfa: null }), role).toBe('MFA_ENROLLMENT_REQUIRED')
+      expect(effectiveStage({ stage: 'FULL' }, { role, mfa: { enabledAt: null } }), role).toBe('MFA_ENROLLMENT_REQUIRED')
+      expect(effectiveStage({ stage: 'FULL' }, { role, mfa: { enabledAt: new Date() } }), role).toBe('FULL')
+    }
+    expect(effectiveStage({ stage: 'MFA_REQUIRED' }, { role: 'SALES', mfa: null })).toBe('MFA_REQUIRED')
   })
 })
 

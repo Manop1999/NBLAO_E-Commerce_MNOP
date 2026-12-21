@@ -66,7 +66,7 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | ID | Task | Size | Status | Note |
 |---|---|---|---|---|
 | P1-01 | ACCOUNTANT role: enum, migration, permission map, data scope, tests | 1.5 | ✅ | Sees orders/payments/invoices (new `payments.view`, `invoices.view`, `invoices.export`), verifies payments, no catalog/price/stock/customer access; 2FA mandatory; audit scope `payment.`/`invoice.`/`fx_rate.` events; Manager loses `payments.verify` (D-22). |
-| P1-02 | 2FA mandatory for every staff role (today only 3 roles) | 1 | ⬜ | |
+| P1-02 | 2FA mandatory for every staff role (today only 3 roles) | 1 | ✅ | `MFA_MANDATORY_ROLES` = all staff roles (future roles included). Staff without 2FA enrol at next sign-in; open sessions are tightened to enrolment on their next request. Recovery codes tested for Sales/Warehouse. 2FA reset stays Super Admin only. |
 | P1-03 | Admin › Staff screens: list, invite, change role, disable; wired to the `adminStaff` API | 3 | ⬜ | |
 | P1-04 | Admin › Audit log viewer: filter by actor/action/date, CSV export (permission-gated, itself audited) | 2 | ⬜ | |
 | P1-05 | Master data: provinces / districts / villages, units of measure; seed + read API | 2 | ⬜ | |
