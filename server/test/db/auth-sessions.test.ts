@@ -12,6 +12,18 @@ const MIN = 60_000
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
 
+/**
+ * The session row a browser actually holds (by its cookie's token hash). Never look sessions up with
+ * findFirst + orderBy createdAt: the test clock stands still, so a rotated session (e.g. after 2FA enrolment) and
+ * its replacement can share the same createdAt and the order is not defined.
+ */
+function staffTokenOf(agent: Browser): string {
+  const token = agent.jar.get('nblao_staff')
+  if (!token) throw new Error('browser holds no staff session cookie')
+  return token
+}
+const sessionByToken = (token: string) => h.prisma.session.findUniqueOrThrow({ where: { tokenHash: hashToken(token) } })
+
 beforeAll(async () => {
   await removeStaleFixtures(h.prisma, h.run)
 })
@@ -170,10 +182,11 @@ describe('staff sign-in, stages and forced 2FA', () => {
     h.advance(29 * MIN) // 58 minutes in, but active 29 minutes ago
     expect((await agent.get('/api/auth/staff/session')).statusCode).toBe(200)
     h.advance(31 * MIN)
+    const heldToken = staffTokenOf(agent) // read before the 401, which clears the cookie
     const idle = await agent.get('/api/auth/staff/session')
     expect(idle.statusCode).toBe(401)
     expect(idle.json().error.code).toBe('unauthenticated')
-    expect((await h.prisma.session.findFirstOrThrow({ where: { staffId: sales.id }, orderBy: { createdAt: 'desc' } })).revokedReason).toBe('idle_expired')
+    expect(await sessionByToken(heldToken)).toMatchObject({ staffId: sales.id, revokedReason: 'idle_expired' })
 
     const { agent: busy } = await h.signedInStaff(sales.email, secret)
     for (let i = 0; i < 24; i += 1) {
@@ -525,9 +538,10 @@ describe('2FA codes are claimed atomically (concurrent requests with the same co
     }
 
     it('records the generation: first enrolment activates generation 1, re-enrolment 2; the winning session carries it', async () => {
-      const { admin, mfa } = await wonReenrolment('gen-records')
+      const { admin, agent, mfa } = await wonReenrolment('gen-records')
       expect(mfa.generation).toBe(2)
-      const session = await h.prisma.session.findFirstOrThrow({ where: { staffId: admin.id, revokedAt: null }, orderBy: { createdAt: 'desc' } })
+      const session = await sessionByToken(staffTokenOf(agent))
+      expect(session).toMatchObject({ staffId: admin.id, revokedAt: null })
       expect(session.mfaGeneration).toBe(2)
     })
 
@@ -546,7 +560,8 @@ describe('2FA codes are claimed atomically (concurrent requests with the same co
       const { admin, agent, mfa } = await wonReenrolment('ts-equal-winner')
       // The winner's rotated session was confirmed at the very instant the authenticator was activated, and against
       // the generation it activated.
-      const session = await h.prisma.session.findFirstOrThrow({ where: { staffId: admin.id, revokedAt: null }, orderBy: { createdAt: 'desc' } })
+      const session = await sessionByToken(staffTokenOf(agent))
+      expect(session).toMatchObject({ staffId: admin.id, revokedAt: null })
       expect(session.mfaVerifiedAt!.getTime()).toBe(mfa.enabledAt!.getTime())
       expect(session.mfaGeneration).toBe(mfa.generation)
       // Same instant (clock not advanced): its step-up is still fresh, so it may re-enrol again straight away.
