@@ -47,11 +47,16 @@ export const PERMISSION_CODES = [
   'rfq.export',
   'quotes.write',
   'quotes.send',
+  // Read payments (status, amount, slip metadata). Verifying is a separate code (payments.verify).
+  'payments.view',
   'payments.record',
   'payments.verify',
   'payments.refund',
   'payments.export',
   'payments.export_reference',
+  // Invoices (P3-07). Issue/void codes are added with the invoice module.
+  'invoices.view',
+  'invoices.export',
   'promotions.manage',
   'coupons.manage',
   'loyalty.manage',

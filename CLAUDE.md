@@ -76,8 +76,7 @@ pnpm --dir server test:db                      # needs local PostgreSQL (Docker)
   - `demo` is the only value allowed for GitHub Pages builds.
   - `api` is for local development only.
   - `scripts/verify-build-output.mjs` enforces this.
-- **Roles in code today:** SUPER_ADMIN (= Owner), ADMIN (= Manager), MANAGER (= Sales Manager), SALES, WAREHOUSE.
-  - Phase 1 adds ACCOUNTANT (6 roles at launch).
+- **Roles in code today (6, launch set):** SUPER_ADMIN (= Owner), ADMIN (= Manager), MANAGER (= Sales Manager), SALES, WAREHOUSE, ACCOUNTANT (added in P1-01).
   - Role → permission map: `server/src/auth/roles.ts`, `permissions.ts`.
 
 ## Rules that must never be broken

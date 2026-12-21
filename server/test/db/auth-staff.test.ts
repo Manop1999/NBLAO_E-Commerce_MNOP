@@ -33,6 +33,7 @@ beforeAll(async () => {
     ['sales', 'SALES'],
     ['sales2', 'SALES'],
     ['warehouse', 'WAREHOUSE'],
+    ['accountant', 'ACCOUNTANT'],
   ] as const
   for (const [name, role] of accounts) {
     const row = await h.staff(name, role, { teamId: role === 'MANAGER' || role === 'SALES' ? team.id : null })
@@ -169,7 +170,7 @@ describe('staff reset links and 2FA reset (Super Admin only)', () => {
   })
 })
 
-describe('staff visibility (Admin sees only Manager, Sales and Warehouse)', () => {
+describe('staff visibility (Admin sees only Manager, Sales, Warehouse and Accountant)', () => {
   const emailsOf = (body: { items: { email: string }[] }) => body.items.map(item => item.email).filter(email => email.startsWith(h.run))
 
   it('Super Admin lists and inspects every staff account', async () => {
@@ -179,13 +180,13 @@ describe('staff visibility (Admin sees only Manager, Sales and Warehouse)', () =
     for (const name of ['sa2', 'admin2', 'warehouse']) expect((await sa.get(`/api/admin/staff/${people[name]!.id}`)).statusCode, name).toBe(200)
   })
 
-  it('Admin lists only Manager, Sales and Warehouse accounts and cannot inspect or act on Admin or Super Admin accounts', async () => {
+  it('Admin lists only Manager, Sales, Warehouse and Accountant accounts and cannot inspect or act on Admin or Super Admin accounts', async () => {
     const admin = await fresh('admin')
     const body = (await admin.get('/api/admin/staff')).json() as { items: { email: string; role: string }[] }
     expect(body.items.length).toBeGreaterThan(0)
-    expect(body.items.every(item => ['MANAGER', 'SALES', 'WAREHOUSE'].includes(item.role))).toBe(true)
+    expect(body.items.every(item => ['MANAGER', 'SALES', 'WAREHOUSE', 'ACCOUNTANT'].includes(item.role))).toBe(true)
     const listed = emailsOf(body)
-    for (const name of ['manager', 'sales2', 'warehouse']) expect(listed, name).toContain(people[name]!.email)
+    for (const name of ['manager', 'sales2', 'warehouse', 'accountant']) expect(listed, name).toContain(people[name]!.email)
     for (const name of ['sa1', 'sa2', 'admin', 'admin2']) expect(listed, name).not.toContain(people[name]!.email)
     expect(JSON.stringify(body)).not.toContain('SUPER_ADMIN')
 
@@ -332,8 +333,8 @@ describe('staff visibility (Admin sees only Manager, Sales and Warehouse)', () =
     expect((await (await fresh('sa1')).patch(`/api/admin/staff/${created.json().staff.id}`, { status: 'DISABLED' })).statusCode).toBe(200)
   })
 
-  it('Manager, Sales and Warehouse get 403 from every staff-management endpoint', async () => {
-    for (const name of ['manager', 'sales2', 'warehouse']) {
+  it('Manager, Sales, Warehouse and Accountant get 403 from every staff-management endpoint', async () => {
+    for (const name of ['manager', 'sales2', 'warehouse', 'accountant']) {
       const agent = await who(name)
       const target = people.sales2!.id
       const requests = [
@@ -365,6 +366,84 @@ describe('staff visibility (Admin sees only Manager, Sales and Warehouse)', () =
     expect((await sa.post(`/api/admin/staff/${people.sales2!.id}/mfa-reset`)).statusCode).toBe(200)
     expect(await h.prisma.mfaThrottle.count({ where: { staffId: people.sales2!.id } })).toBe(0)
     expect(await h.prisma.staffUser.findUniqueOrThrow({ where: { id: people.sales2!.id } })).toMatchObject({ mfaFailedCount: 0, mfaLockedUntil: null })
+  })
+})
+
+describe('Accountant role (P1-01)', () => {
+  const accountantPermissions = [
+    'audit.view',
+    'invoices.export',
+    'invoices.view',
+    'orders.export',
+    'orders.view',
+    'payments.export',
+    'payments.export_reference',
+    'payments.verify',
+    'payments.view',
+    'reports.view',
+  ]
+
+  it('signs in only with 2FA and gets exactly the order, payment and invoice permissions', async () => {
+    const agent = await who('accountant')
+    const session = (await agent.get('/api/auth/staff/session')).json()
+    expect(session.staff).toMatchObject({ role: 'ACCOUNTANT', mfaRequired: true, mfaEnabled: true })
+    expect(session.stage).toBe('FULL')
+    expect(session.permissions).toEqual(accountantPermissions)
+    for (const code of ['catalog.edit', 'catalog.create', 'prices.edit', 'prices.import', 'inventory.adjust', 'customers.view']) {
+      expect(session.permissions, code).not.toContain(code)
+    }
+  })
+
+  it('cannot see or change customers', async () => {
+    const agent = await who('accountant')
+    const customer = await h.customer('acct-target')
+    for (const response of [
+      await agent.get('/api/admin/customers'),
+      await agent.post(`/api/admin/customers/${customer.id}/reject`),
+      await agent.post(`/api/admin/customers/${customer.id}/approve`),
+    ]) {
+      expect(response.statusCode).toBe(403)
+      expect(response.json().error.code).toBe('forbidden')
+    }
+  })
+
+  it('lets Admin create an Accountant account (outside the reserved namespace) and change it', async () => {
+    const admin = await fresh('admin')
+    const created = await admin.post('/api/admin/staff', { email: h.email('new-accountant'), displayName: 'New Accountant', role: 'ACCOUNTANT' })
+    expect(created.statusCode).toBe(201)
+    expect(created.json().staff).toMatchObject({ role: 'ACCOUNTANT', status: 'ACTIVE' })
+    const id = created.json().staff.id
+    expect((await admin.patch(`/api/admin/staff/${id}`, { displayName: 'Renamed Accountant' })).statusCode).toBe(200)
+    expect((await admin.patch(`/api/admin/staff/${id}`, { role: 'SALES' })).json().staff.role).toBe('SALES')
+    expect((await admin.patch(`/api/admin/staff/${id}`, { role: 'ACCOUNTANT' })).json().staff.role).toBe('ACCOUNTANT')
+  })
+
+  it('reads payment, invoice and exchange-rate audit events of any category, and nothing else', async () => {
+    const from = await h.freshAuditWindow()
+    const at = new Date(from.getTime() + 1_000)
+    await h.prisma.auditEvent.createMany({
+      data: [
+        { at, category: 'SECURITY', type: 'payment.verified', outcome: 'success', details: { run: h.run } },
+        { at, category: 'SECURITY', type: 'invoice.issued', outcome: 'success', details: { run: h.run } },
+        { at, category: 'SECURITY', type: 'fx_rate.set', outcome: 'success', details: { run: h.run } },
+        { at, category: 'OPERATIONAL', type: 'order.created', outcome: 'success', details: { run: h.run } },
+        { at, category: 'SECURITY', type: 'staff.role_changed', outcome: 'success', details: { run: h.run } },
+      ],
+    })
+    const window = `from=${encodeURIComponent(from.toISOString())}&limit=200`
+    const agent = await who('accountant')
+    const all = await agent.get(`/api/admin/audit?${window}`)
+    expect(all.statusCode).toBe(200)
+    const types = (all.json().items as { type: string }[]).map(item => item.type).sort()
+    expect(types).toEqual(['fx_rate.set', 'invoice.issued', 'payment.verified'])
+
+    const security = await agent.get(`/api/admin/audit?${window}&category=SECURITY`)
+    expect(security.statusCode).toBe(200)
+    expect((security.json().items as { type: string }[]).map(item => item.type).sort()).toEqual(['fx_rate.set', 'invoice.issued', 'payment.verified'])
+    expect((await agent.get(`/api/admin/audit?${window}&category=OPERATIONAL`)).json().items).toEqual([])
+
+    // Managers still need audit.view_security for SECURITY events.
+    expect((await (await who('manager')).get(`/api/admin/audit?${window}&category=SECURITY`)).statusCode).toBe(403)
   })
 })
 
