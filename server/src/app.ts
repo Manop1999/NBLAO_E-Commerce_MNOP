@@ -4,7 +4,8 @@
  *
  * Routes: GET /api/health and GET /api/ready (Phase 1B A5); with a `catalog` reader, the public read-only
  * GET /api/products and GET /api/brands (Phase 1D); with `auth`, the authentication and admin API under
- * /api/auth and /api/admin (Phase 1E); with master, the public read-only master data under /api/master (P1-05).
+ * /api/auth and /api/admin (Phase 1E); with master, the public read-only master data under /api/master (P1-05); with shipping, the public
+ * read-only shipping options under /api/shipping (P1-06).
  * No CORS: the browser reaches the API same-origin through the Vite proxy.
  */
 import Fastify, { type FastifyInstance } from 'fastify'
@@ -14,6 +15,7 @@ import type { CatalogReader } from './catalog/reader.ts'
 import type { AppConfig } from './config.ts'
 import { installErrorHandlers } from './errors.ts'
 import { registerMasterRoutes, type MasterReader } from './master/routes.ts'
+import { registerShippingPublicRoutes, type ShippingReader } from './shipping/publicRoutes.ts'
 
 export interface AppOptions {
   logLevel?: AppConfig['logLevel']
@@ -27,6 +29,10 @@ export interface AppOptions {
   catalog?: CatalogReader
   /** Public master data reads (provinces, districts, villages, units). */
   master?: MasterReader
+  /** Public shipping reads (options, pickup points, carriers; P1-06). */
+  shipping?: ShippingReader
+  /** Clock for time-dependent public reads (shipping rates). Default: the system clock. */
+  now?: () => Date
   /** Authentication and admin API. Omitted in tests that do not need it. */
   auth?: AuthPluginOptions
 }
@@ -93,6 +99,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   if (options.catalog) registerCatalogRoutes(app, options.catalog)
   if (options.master) registerMasterRoutes(app, options.master)
+  if (options.shipping) registerShippingPublicRoutes(app, options.shipping, options.now)
   if (options.auth) app.register(authPlugin, options.auth)
 
   return app

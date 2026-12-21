@@ -15,6 +15,7 @@ import { registerCustomerAuthRoutes } from './customerAuth.ts'
 import { createGuards, installOriginCheck, type HttpAuthOptions, type RouteRateLimit } from './http.ts'
 import { AttemptLimiter } from './lockout.ts'
 import { registerStaffAuthRoutes } from './staffAuth.ts'
+import { registerAdminShippingRoutes } from '../shipping/adminRoutes.ts'
 
 export interface AuthPluginOptions {
   ctx: AuthContext
@@ -66,4 +67,5 @@ export async function authPlugin(app: FastifyInstance, options: AuthPluginOption
   registerAdminCustomerRoutes(app, ctx, guards, { requestLimiter: new AttemptLimiter(limitsOn ? INVITATION_REQUESTS_PER_HOUR : Number.MAX_SAFE_INTEGER, 60 * 60_000) })
   registerAdminStaffRoutes(app, ctx, guards, { conflictLimiter: new AttemptLimiter(limitsOn ? STAFF_EMAIL_CONFLICTS_PER_HOUR : Number.MAX_SAFE_INTEGER, 60 * 60_000) })
   registerAdminAuditRoutes(app, ctx, guards)
+  registerAdminShippingRoutes(app, ctx, guards)
 }

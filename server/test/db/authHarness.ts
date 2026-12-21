@@ -12,6 +12,7 @@ import { base32Decode, totpAt } from '../../src/auth/totp'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { CONNECT_TIMEOUT_MS, createDatabaseClient } from '../../src/db/client'
 import { PrismaClient } from '../../src/generated/prisma/client'
+import { loadShippingSnapshot } from '../../src/shipping/snapshot'
 import type { StaffRoleName } from './authTypes'
 import { testDbEnv } from './testEnv'
 
@@ -46,6 +47,8 @@ export function createHarness(options: { rateLimits?: boolean; captureQueries?: 
     logLevel: 'info',
     logStream: new Writable({ write(chunk, _encoding, done) { logs.push(String(chunk)); done() } }),
     checkDatabase: () => Promise.resolve(),
+    shipping: { snapshot: () => loadShippingSnapshot(prisma) },
+    now: () => new Date(clock.ms),
     auth: {
       ctx: { prisma, hasher, totpKey: Buffer.alloc(32, 42), now: () => new Date(clock.ms) },
       http: { cookieSecure: false, allowedOrigins: [ORIGIN] },
@@ -116,7 +119,7 @@ export function createHarness(options: { rateLimits?: boolean; captureQueries?: 
       return response
     }
     const cookieHeader = () => [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
-    const request = async (method: 'GET' | 'POST' | 'PATCH', url: string, body?: unknown, headers: Record<string, string> = {}) =>
+    const request = async (method: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, body?: unknown, headers: Record<string, string> = {}) =>
       store(
         await app.inject({
           method,
@@ -136,6 +139,7 @@ export function createHarness(options: { rateLimits?: boolean; captureQueries?: 
       get: (url: string) => request('GET', url),
       post: (url: string, body: unknown = {}, headers?: Record<string, string>) => request('POST', url, body, headers),
       patch: (url: string, body: unknown, headers?: Record<string, string>) => request('PATCH', url, body, headers),
+      put: (url: string, body: unknown, headers?: Record<string, string>) => request('PUT', url, body, headers),
       /** Reads the session (staff or customer) and remembers its CSRF token. */
       async refresh(kind: 'staff' | 'customer') {
         const response = await request('GET', `/api/auth/${kind}/session`)

@@ -7,6 +7,7 @@ import { createTranslator, isSingleWordKey } from '../translateText'
 import { STAFF_TEXTS } from '../../admin/staffTexts'
 import { ROLE_LABELS, STATUS_LABELS } from '../../admin/staffRules'
 import { AUDIT_TEXTS, CATEGORY_LABELS, OUTCOME_LABELS } from '../../admin/auditTexts'
+import { METHOD_LABELS, OPTION_STATUS_LABELS, SHIPPING_TEXTS } from '../../admin/shippingTexts'
 
 const { translate } = createTranslator({ fromEnglish, exactOnly, templates: messageTemplates })
 const LANGS = ['lo', 'th'] as const
@@ -92,7 +93,13 @@ describe('display translation: short words never leak into unrelated English tex
     // using the privileged namespace suffix), plus the server's generic envelopes.
     const serverDir = new URL('../../../server/src/', import.meta.url)
     // master/routes.ts is the public master data API (P1-05); the other master files are command-line import only.
-    const files = ['errors.ts', 'master/routes.ts', ...readdirSync(new URL('auth/', serverDir)).filter(name => name.endsWith('.ts')).map(name => `auth/${name}`)]
+    // shipping/ is the shipping API (P1-06): its route errors and the request-body messages of validation.ts.
+    const files = [
+      'errors.ts',
+      'master/routes.ts',
+      ...readdirSync(new URL('auth/', serverDir)).filter(name => name.endsWith('.ts')).map(name => `auth/${name}`),
+      ...readdirSync(new URL('shipping/', serverDir)).filter(name => name.endsWith('.ts')).map(name => `shipping/${name}`),
+    ]
     const messages = new Set<string>()
     for (const file of files) {
       const text = readFileSync(new URL(file, serverDir), 'utf8')
@@ -249,5 +256,36 @@ describe('Admin › Audit log screen texts (P1-04)', () => {
       .filter(([, local]) => /\bevents?\b/i.test(local.lo))
       .map(([english]) => english)
     expect(offenders).toEqual([])
+  })
+})
+
+describe('Admin › Shipping screen texts (P1-06)', () => {
+  const texts = [...Object.values(SHIPPING_TEXTS), ...Object.values(METHOD_LABELS), ...Object.values(OPTION_STATUS_LABELS)]
+
+  it('translates every static text, method and option status into Lao and Thai', () => {
+    const missing: string[] = []
+    for (const text of texts) for (const lang of LANGS) if (translate(text, lang) === text) missing.push(`${lang}: ${text}`)
+    expect(missing).toEqual([])
+  })
+
+  it('shows the shipping wording, not an older shared-dictionary word for the same English text', () => {
+    const shadowed: string[] = []
+    for (const text of texts) {
+      const own = authExactTranslations[text]
+      if (!own) continue // an existing shared label (e.g. "Save Changes"), checked by the test above
+      for (const lang of LANGS) if (translate(text, lang) !== own[lang]) shadowed.push(`${lang}: ${text} → ${translate(text, lang)}`)
+    }
+    expect(shadowed).toEqual([])
+  })
+
+  it('uses the agreed Lao terms for the main shipping concepts', () => {
+    expect(translate(SHIPPING_TEXTS.contactQuote, 'lo')).toBe('ຕິດຕໍ່ເພື່ອສອບຖາມຄ່າສົ່ງ')
+    expect(translate(SHIPPING_TEXTS.contactQuote, 'th')).toBe('ติดต่อเพื่อสอบถามค่าจัดส่ง')
+    expect(translate(SHIPPING_TEXTS.remoteArea, 'lo')).toBe('ເຂດຫ່າງໄກ')
+    expect(translate(SHIPPING_TEXTS.wholeProvince, 'lo')).toBe('ທັງແຂວງ')
+    expect(translate(SHIPPING_TEXTS.wholeProvince, 'th')).toBe('ทั้งแขวง')
+    expect(translate(METHOD_LABELS.PICKUP, 'lo')).toBe('ຈຸດຮັບເອງ')
+    expect(translate(METHOD_LABELS.CARRIER_BRANCH, 'lo')).toBe('ຝາກບໍລິສັດຂົນສົ່ງ (ຮັບທີ່ສາຂາ)')
+    expect(translate(METHOD_LABELS.DELIVERY, 'lo')).toBe('NB LAO ສົ່ງເຖິງທີ່')
   })
 })
