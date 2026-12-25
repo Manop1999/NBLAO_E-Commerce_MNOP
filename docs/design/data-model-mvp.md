@@ -82,6 +82,7 @@ Migration ຈະຂຽນເທື່ອລະວຽກ ໃນ Phase 1–3 (ເ�
 | `products` | `unit_id` → `units_of_measure` | ແທນ `price_unit` (text) ເທື່ອລະໜ້ອຍ. |
 | `products` | `vat_category` (`STANDARD` / `EXEMPT` / `ZERO`) | ຖ້າບາງສິນຄ້າຍົກເວັ້ນ VAT. **[D-03]** |
 | `product_variants` | `weight_grams INT?` | ຖ້າຄ່າສົ່ງຄິດຕາມນ້ຳໜັກ. **[D-18]** |
+| `products` | `shipping_quote_required BOOL` (ເລີ່ມ false) | ສິນຄ້າໜັກ/ໃຫຍ່ ທີ່ຕ້ອງສອບຖາມຄ່າສົ່ງສະເໝີ (ໝໍ້ແປງ, ເຄື່ອງປັ່ນໄຟ…). ໃຊ້ໃນການຄິດຄ່າສົ່ງ (ພາກ 11). **[D-18]** |
 | `product_variants` | `cost_minor BIGINT?` + `cost_currency` | ມູນຄ່າສະຕັອກ ແລະ ເກນອະນຸມັດ 1 ລ້ານກີບ. ເຫັນໄດ້ສະເພາະ Admin/Accountant. **[D-10]** |
 | `product_variants` | `barcode TEXT?` | ທາງເລືອກ, ສຳລັບສາງ. |
 
@@ -424,7 +425,8 @@ Enum `stock_movement_reason`:
 | `total_lak_minor` | ຍອດລວມເປັນກີບ (= `total_minor` ເມື່ອ currency = LAK); ໃຊ້ເກນ ແລະ ລາຍງານ |
 | `subtotal_minor`, `discount_minor`, `shipping_fee_minor`, `vat_rate_bp`, `vat_minor`, `total_minor` | CHECK ຜົນລວມຖືກຕ້ອງ |
 | `prices_include_vat` | |
-| `fulfilment_method` | `DELIVERY` / `PICKUP` |
+| `fulfilment_method` | `DELIVERY` / `PICKUP` / `CARRIER_BRANCH` (enum `FulfilmentMethod`, P1-06) |
+| `carrier_id?`, `carrier_branch_text?` | CARRIER_BRANCH: ບໍລິສັດ ແລະ ຊື່ສາຂາທີ່ລູກຄ້າພິມ (snapshot) |
 | `shipping_address_snapshot` (jsonb) + `shipping_province_id`, `shipping_district_id` | |
 | `pickup_point_id?` | |
 | `shipping_zone_id?`, `shipping_rate_id?` | snapshot ອ້າງອີງ |
@@ -501,12 +503,57 @@ stateDiagram-v2
 
 ## 11. ການຂົນສົ່ງ
 
-＋ `shipping_zones`: `code`, `name_lo`, `name_en`, `active`.
-＋ `shipping_zone_areas`: `zone_id`, `province_id`, `district_id?` (null = ທັງແຂວງ). Unique (`province_id`, `district_id`) — ເຂດໜຶ່ງຕໍ່ພື້ນທີ່.
+ສ້າງໃນ P1-06 ✔ (`server/src/shipping/`, ໜ້າ Admin › ຈັດການການຂົນສົ່ງ). **ບໍ່ seed ຕົວເລກ:** Admin ປ້ອນເຂດ, ຄ່າສົ່ງ, ຈຸດຮັບເອງ ແລະ ບໍລິສັດຂົນສົ່ງເອງ (ຄຳຖາມສຳລັບບໍລິສັດ: `docs/plan/shipping-questions.md`).
+
+ວິທີຮັບສິນຄ້າ 3 ແບບ (enum `FulfilmentMethod`):
+
+| ລະຫັດ | ຄວາມໝາຍ | ລູກຄ້າເຫັນເມື່ອ |
+|---|---|---|
+| `DELIVERY` | NB LAO ສົ່ງເຖິງທີ່ຢູ່/ໜ້າງານ | ເຂດຂອງທີ່ຢູ່ເປີດ DELIVERY. ເຂດທີ່ປິດ → ບໍ່ເຫັນ. ບໍ່ມີເຂດ ຫຼື ບໍ່ມີຄ່າສົ່ງ → "ຕິດຕໍ່ເພື່ອສອບຖາມຄ່າສົ່ງ" |
+| `PICKUP` | ຮັບທີ່ຈຸດຂອງ NB LAO (ຟຣີ) | ເປີດ `pickup_enabled` ແລະ ມີຈຸດທີ່ເປີດໃຊ້ຢ່າງໜ້ອຍ 1 ຈຸດ |
+| `CARRIER_BRANCH` | ຝາກບໍລິສັດຂົນສົ່ງ, ລູກຄ້າຮັບທີ່ສາຂາ | ມີບໍລິສັດທີ່ເປີດໃຊ້ ແລະ ເຂດບໍ່ໄດ້ປິດ (`carrier_enabled`). ລູກຄ້າເລືອກບໍລິສັດ ແລະ ພິມຊື່ສາຂາເປັນຂໍ້ຄວາມ (P3-03) |
+
+ທຸກ table ມີ `active`, `sort_order`, `version` (ກັນການແກ້ທັບກັນ: version ບໍ່ກົງ → 409), `created_at`, `updated_at`, `updated_by_id` (ບໍ່ມີ FK, ຄືກັບ `staff_users.created_by_id`; ປະຫວັດເຕັມຢູ່ audit). ບໍ່ລຶບແຖວ: ເຊົາໃຊ້ = `active = false`.
+
+＋ `shipping_zones`: `code` (unique, `^[A-Z0-9_-]{1,32}$`), `name_lo`, `name_en`, `name_th?`, `delivery_enabled` (ເລີ່ມ false), `carrier_enabled` (ເລີ່ມ true), `is_remote` (ປ້າຍ "ເຂດຫ່າງໄກ").
+＋ `shipping_zone_areas`: `zone_id`, `province_id`, `district_id?` (null = ທັງແຂວງ).
+- ແຕ່ລະພື້ນທີ່ຢູ່ໄດ້ເຂດດຽວ: unique `district_id`, ແລະ unique (`province_id`, `district_id`) NULLS NOT DISTINCT (ທັງແຂວງ ໄດ້ເຂດດຽວ).
+- ເມືອງທີ່ຢູ່ໃນເຂດຂອງຕົນເອງ ຊະນະແຂວງ. Server ກວດວ່າເມືອງຢູ່ໃນແຂວງນັ້ນ.
+
 ＋ `shipping_rates`
 
 | Column | ໝາຍເຫດ |
 |---|---|
+| `zone_id`, `method` | method = `DELIVERY` ຫຼື `CARRIER_BRANCH` (CHECK: ບໍ່ແມ່ນ PICKUP) |
+| `carrier_id?` | null = ຄ່າສົ່ງທົ່ວໄປ (ທຸກບໍລິສັດ). CHECK: `DELIVERY` ຕ້ອງມີ `carrier_id` null |
+| `min_weight_grams` (0), `max_weight_grams?` | ຊ່ວງ [min, max); null = ບໍ່ຈຳກັດ **[D-18]** |
+| `fee_minor`, `currency` | CHECK ≥ 0; currency ∈ LAK/THB/USD **[D-01]** |
+| `free_from_minor?` | ສົ່ງຟຣີເມື່ອຍອດສິນຄ້າເຖິງ (ສະເພາະສະກຸນດຽວກັນ; ການແປງສະກຸນ = P3-03) |
+| `valid_from`, `valid_to?` | CHECK valid_from < valid_to |
+
+- ຄ່າສົ່ງທີ່ເປີດໃຊ້ ຫ້າມຊ້ອນກັນ: ເຂດ + method + **carrier_id (null ນັບເປັນກຸ່ມຂອງມັນເອງ)** + ຊ່ວງນ້ຳໜັກ + ຊ່ວງເວລາ. ກວດໃນ transaction ທີ່ lock ແຖວເຂດ (`409 rate_overlap`).
+- ຫ້າມປ່ຽນ zone / method / carrier ຂອງ rate: ປິດໃຊ້ ແລ້ວສ້າງໃໝ່.
+
+＋ `pickup_points`: `code`, `name_lo`, `name_en`, `name_th?`, `address_lo`, `address_en?`, `province_id`, `district_id`, `phone?`, `opening_hours?` (ຂໍ້ຄວາມ), `map_url?` (https). ⚓ `warehouse_id` ເພີ່ມໃນ P2-05.
+＋ `carriers`: `code`, `name` (ຊື່ບໍລິສັດ ຂຽນຕາມທີ່ເປັນ), `phone?`, `website_url?` (https), `tracking_url_template?` (https, ຕ້ອງມີ `{tracking}`), `fee_collected_at_branch` (ລູກຄ້າຈ່າຍຄ່າຝາກທີ່ສາຂາເອງ).
+＋ `shipping_settings` (ແຖວດຽວ, id = 1, ສ້າງໂດຍ migration): `max_standard_weight_grams?` (ໜັກກວ່າ → ສອບຖາມ), `pickup_enabled`.
+
+ການຄິດທາງເລືອກ (`server/src/shipping/options.ts`, pure function):
+1. ຫາເຂດ: ເມືອງກ່ອນ → ແຂວງ → ບໍ່ມີເຂດ.
+2. **ສິນຄ້າໜັກ/ໃຫຍ່ (D-18):** ມີສິນຄ້າ `shipping_quote_required` (P2-02) ຫຼື ນ້ຳໜັກເກີນ `max_standard_weight_grams` → DELIVERY ແລະ CARRIER_BRANCH ເປັນ "ຕິດຕໍ່ເພື່ອສອບຖາມຄ່າສົ່ງ" ພ້ອມແນະນຳ RFQ. PICKUP ຍັງເລືອກໄດ້.
+3. CARRIER_BRANCH: ຄ່າສົ່ງຂອງບໍລິສັດນັ້ນກ່ອນ → ຄ່າສົ່ງທົ່ວໄປຂອງເຂດ → "ຕິດຕໍ່". ຖ້າ `fee_collected_at_branch` ແລະ ບໍ່ມີຄ່າສົ່ງຂອງຮ້ານ → ຮ້ານບໍ່ເກັບ (free).
+4. ນ້ຳໜັກບໍ່ຮູ້ (ມີສິນຄ້າບໍ່ມີນ້ຳໜັກ): ໃຊ້ໄດ້ສະເພາະ rate ທີ່ບໍ່ກຳນົດນ້ຳໜັກ (0 → ບໍ່ຈຳກັດ).
+5. ເຂດຫ່າງໄກ: ສ້າງເຂດແຍກ (`is_remote`) ແລ້ວໃສ່ເມືອງ. ບໍ່ມີຄ່າເພີ່ມລະດັບບ້ານໃນ MVP.
+
+API: ສາທາລະນະ `GET /api/shipping/options|pickup-points|carriers` (no-store, ສຳລັບສະແດງເທົ່ານັ້ນ); Admin `/api/admin/shipping/*` (permission `shipping.manage` = Super Admin, Admin; audit `shipping.*`). ລາຍລະອຽດ: `server/README.md`.
+
+＋ `shipments` (P3-05): `order_id`, `method` (`DELIVERY` / `PICKUP` / `CARRIER_BRANCH`), `carrier_id?`, `tracking_number?`, `status`
+(`PREPARING` / `SHIPPED` / `DELIVERED` / `RETURNED` / `CANCELLED`), `shipped_at`, `delivered_at`, `shipped_by_id`.
+- MVP: ໜຶ່ງ order = ໜຶ່ງ shipment (ບໍ່ແຍກສົ່ງ). ⚓ `shipment_lines` ສຳລັບສົ່ງເປັນຫຼາຍຄັ້ງ.
+- ຄ່າສົ່ງຄິດໃນ server ຕອນ checkout (P3-03) ຈາກ cart ຂອງ server ແລະ ສຳເນົາເຂົ້າ order. ບໍ່ເຊື່ອຄ່າຈາກ browser.
+- ⚓ ເຊື່ອມ API ຂອງບໍລິສັດຂົນສົ່ງ: MVP+.
+
+---|---|
 | `zone_id` | |
 | `min_weight_grams`, `max_weight_grams?` | ຖ້າຄິດຕາມນ້ຳໜັກ **[D-18]**; ບໍ່ດັ່ງນັ້ນ ແຖວດຽວຕໍ່ເຂດ |
 | `min_order_minor?` | ສົ່ງຟຣີ ເມື່ອຍອດເຖິງ (ທາງເລືອກ) |
@@ -903,9 +950,9 @@ erDiagram
 | P1-01 | enum `StaffRole` + `ACCOUNTANT`; permission ໃໝ່ `payments.view`, `invoices.view`, `invoices.export`; MANAGER ບໍ່ມີ `payments.verify` ອີກ (ຢືນຢັນການຊຳລະ = ACCOUNTANT/ADMIN/SUPER_ADMIN) |
 | P1-04 | `audit_events`: `entity_type`, `entity_id`, `actor_role`, enum `AuditActorType` (+ SYSTEM), index ຕົວກອງ ✔ |
 | P1-05 | `provinces`, `districts`, `villages`, `units_of_measure` (+ seed) ✔ |
-| P1-06 | `shipping_zones`, `shipping_zone_areas`, `shipping_rates`, `pickup_points`, `carriers` |
+| P1-06 | enum `FulfilmentMethod`, `shipping_zones`, `shipping_zone_areas`, `shipping_rates`, `pickup_points`, `carriers`, `shipping_settings` (+ ແຖວດຽວ); permission `shipping.manage` ✔ |
 | P2-01 | `categories`: `created_by_*`, ການເຊື່ອງ (`active`) |
-| P2-02 | `products` / `product_variants`: ຊື່ lo/th, `unit_id`, `weight_grams`, `cost_minor`, default variant, `created_by_*` |
+| P2-02 | `products` / `product_variants`: ຊື່ lo/th, `unit_id`, `weight_grams`, `shipping_quote_required`, `cost_minor`, default variant, `created_by_*` |
 | P2-04 | `approval_requests`, `price_groups`, `price_group_prices` (ໃຊ້ໃນການ import ລາຄາ), `exchange_rates` (+ ໜ້າປ້ອນອັດຕາສຳລັບ Accountant) |
 | P2-05 | `warehouses`, `stock_movements`, `stock_balances`, `stock_adjustments`, `stock_adjustment_lines` (+ trigger) |
 | P3-01 | `companies`, `customers.company_id`, `customer_addresses` |

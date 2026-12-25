@@ -6,6 +6,8 @@ import ApiCustomersPanel from "../admin/ApiCustomersPanel"
 import ApiStaffPanel from "../admin/ApiStaffPanel"
 import ApiAuditPanel from "../admin/ApiAuditPanel"
 import { canSeeAudit } from "../admin/auditRules"
+import ApiShippingPanel from "../admin/ApiShippingPanel"
+import { canManageShipping } from "../admin/shippingRules"
 import { canSeeStaff } from "../admin/staffRules"
 import { RoleName } from "../admin/shared"
 import LanguageSwitcher from "../components/LanguageSwitcher"
@@ -231,6 +233,8 @@ const SECTIONS = [
   { id: "staff", label: "Staff", icon: <UsersIcon /> },
   // API mode only, for staff with audit.view (Super Admin, Admin, Manager, Accountant); see visibleSections.
   { id: "audit", label: "Audit log", icon: <ReportsIcon /> },
+  // API mode only, for staff with shipping.manage (Super Admin, Admin); see visibleSections (P1-06).
+  { id: "shipping", label: "Shipping management", icon: <SettingsIcon /> },
   { id: "reports", label: "Reports", icon: <ReportsIcon /> },
   { id: "settings", label: "Settings", icon: <SettingsIcon /> },
 ]
@@ -801,6 +805,8 @@ const PANELS: Record<string, React.ReactNode> = {
   // P1-03: staff accounts and teams through the local API.
   staff: AUTH_SOURCE === "api" ? <ApiStaffPanel /> : null,
   audit: AUTH_SOURCE === "api" ? <ApiAuditPanel /> : null,
+  // P1-06: shipping zones, fees, pickup points and carriers through the local API.
+  shipping: AUTH_SOURCE === "api" ? <ApiShippingPanel /> : null,
   reports: (
     <div className="font-display font-700 text-[22px]" style={{ color: NAVY }}>
       Reports — Coming Soon
@@ -871,7 +877,8 @@ export default function Admin() {
   const visibleSections = SECTIONS.filter(
     sec =>
       (sec.id !== "staff" || (AUTH_SOURCE === "api" && canSeeStaff(staff))) &&
-      (sec.id !== "audit" || (AUTH_SOURCE === "api" && canSeeAudit(staff))),
+      (sec.id !== "audit" || (AUTH_SOURCE === "api" && canSeeAudit(staff))) &&
+      (sec.id !== "shipping" || (AUTH_SOURCE === "api" && canManageShipping(staff))),
   )
 
   const handleNav = (id: string) => {

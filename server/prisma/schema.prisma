@@ -453,6 +453,8 @@ model Province {
   createdAt DateTime   @default(now()) @map("created_at")
   updatedAt DateTime   @updatedAt @map("updated_at")
   districts District[]
+  shippingZoneAreas ShippingZoneArea[]
+  pickupPoints      PickupPoint[]
 
   @@map("provinces")
 }
@@ -471,6 +473,8 @@ model District {
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
   villages   Village[]
+  shippingZoneAreas ShippingZoneArea[]
+  pickupPoints      PickupPoint[]
 
   @@index([provinceId, sortOrder])
   @@map("districts")
@@ -509,4 +513,157 @@ model UnitOfMeasure {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("units_of_measure")
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// P1-06: shipping (data model §11, D-18). Admin enters every zone, fee, pickup point and carrier: nothing is seeded
+// except the single settings row. Rows are never deleted (active = false); zone areas are link rows and are replaced.
+// `version` guards against two Admins overwriting each other (409 on mismatch). `updated_by_id` is the staff id of
+// the last editor, without a foreign key (like staff_users.created_by_id); the audit log keeps the full history.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// How the customer receives the goods. PICKUP never has a rate (it is free).
+enum FulfilmentMethod {
+  DELIVERY
+  PICKUP
+  CARRIER_BRANCH
+}
+
+model ShippingZone {
+  id              String             @id @default(uuid()) @db.Uuid
+  // CHECK: 1-32 capital letters, digits, "_" or "-".
+  code            String             @unique
+  nameLo          String             @map("name_lo")
+  nameEn          String             @map("name_en")
+  nameTh          String?            @map("name_th")
+  // NB LAO delivers to addresses in this zone. Off: customers in this zone do not see DELIVERY at all.
+  deliveryEnabled Boolean            @default(false) @map("delivery_enabled")
+  // Customers in this zone may send through a carrier and pick up at its branch.
+  carrierEnabled  Boolean            @default(true) @map("carrier_enabled")
+  // Label "remote area" (decision D-18: remote districts are their own zone, no village surcharge).
+  isRemote        Boolean            @default(false) @map("is_remote")
+  sortOrder       Int                @default(0) @map("sort_order")
+  active          Boolean            @default(true)
+  version         Int                @default(1)
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+  updatedById     String?            @map("updated_by_id") @db.Uuid
+  areas           ShippingZoneArea[]
+  rates           ShippingRate[]
+
+  @@map("shipping_zones")
+}
+
+/// A province (district_id null = the whole province) or one district inside a zone. Each area belongs to one zone
+/// at most; a district-level area wins over its province's whole-province area.
+model ShippingZoneArea {
+  id         String       @id @default(uuid()) @db.Uuid
+  zoneId     String       @map("zone_id") @db.Uuid
+  zone       ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  provinceId String       @map("province_id") @db.Uuid
+  province   Province     @relation(fields: [provinceId], references: [id], onDelete: Restrict)
+  districtId String?      @unique @map("district_id") @db.Uuid
+  district   District?    @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  // NULLS NOT DISTINCT in the migration: one whole-province row per province.
+  @@unique([provinceId, districtId])
+  @@index([zoneId])
+  @@map("shipping_zone_areas")
+}
+
+/// Fee of one method in one zone, for a weight band and a validity period. carrier_id null = every carrier
+/// (CARRIER_BRANCH) or NB LAO's own delivery (DELIVERY must have no carrier, CHECK). The server refuses active rates
+/// that overlap (same zone, method and carrier, overlapping weight band and period).
+model ShippingRate {
+  id             String           @id @default(uuid()) @db.Uuid
+  zoneId         String           @map("zone_id") @db.Uuid
+  zone           ShippingZone     @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  method         FulfilmentMethod
+  carrierId      String?          @map("carrier_id") @db.Uuid
+  carrier        Carrier?         @relation(fields: [carrierId], references: [id], onDelete: Restrict)
+  // Inclusive lower bound; max is exclusive, null = no upper limit.
+  minWeightGrams Int              @default(0) @map("min_weight_grams")
+  maxWeightGrams Int?             @map("max_weight_grams")
+  // Integer minor units of `currency` (D-01).
+  feeMinor       BigInt           @map("fee_minor")
+  currency       String           @db.Char(3)
+  // Free when the goods subtotal (same currency) reaches this amount.
+  freeFromMinor  BigInt?          @map("free_from_minor")
+  validFrom      DateTime         @default(now()) @map("valid_from")
+  validTo        DateTime?        @map("valid_to")
+  sortOrder      Int              @default(0) @map("sort_order")
+  active         Boolean          @default(true)
+  version        Int              @default(1)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  updatedById    String?          @map("updated_by_id") @db.Uuid
+
+  @@index([zoneId, method])
+  @@index([carrierId])
+  @@map("shipping_rates")
+}
+
+/// NB LAO pickup point. warehouse_id is added with warehouses (P2-05).
+model PickupPoint {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique
+  nameLo       String   @map("name_lo")
+  nameEn       String   @map("name_en")
+  nameTh       String?  @map("name_th")
+  addressLo    String   @map("address_lo")
+  addressEn    String?  @map("address_en")
+  provinceId   String   @map("province_id") @db.Uuid
+  province     Province @relation(fields: [provinceId], references: [id], onDelete: Restrict)
+  districtId   String   @map("district_id") @db.Uuid
+  district     District @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  phone        String?
+  // Free text, e.g. "Mon-Sat 08:00-17:00".
+  openingHours String?  @map("opening_hours")
+  // https only (CHECK).
+  mapUrl       String?  @map("map_url")
+  sortOrder    Int      @default(0) @map("sort_order")
+  active       Boolean  @default(true)
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  updatedById  String?  @map("updated_by_id") @db.Uuid
+
+  @@map("pickup_points")
+}
+
+/// Transport company whose branches customers pick up from. The customer types the branch name (P3-03).
+model Carrier {
+  id                   String         @id @default(uuid()) @db.Uuid
+  code                 String         @unique
+  // Company name as the company writes it (not translated).
+  name                 String
+  phone                String?
+  websiteUrl           String?        @map("website_url")
+  // https, contains "{tracking}" (CHECK).
+  trackingUrlTemplate  String?        @map("tracking_url_template")
+  // The customer pays the carrier's fee at the branch; the shop charges nothing for it.
+  feeCollectedAtBranch Boolean        @default(false) @map("fee_collected_at_branch")
+  sortOrder            Int            @default(0) @map("sort_order")
+  active               Boolean        @default(true)
+  version              Int            @default(1)
+  createdAt            DateTime       @default(now()) @map("created_at")
+  updatedAt            DateTime       @updatedAt @map("updated_at")
+  updatedById          String?        @map("updated_by_id") @db.Uuid
+  rates                ShippingRate[]
+
+  @@map("carriers")
+}
+
+/// Single row (id = 1, CHECK), created by the migration.
+model ShippingSettings {
+  id                     Int      @id @default(1) @db.SmallInt
+  // Heavier carts need a shipping quote (DELIVERY and CARRIER_BRANCH become "contact us"). Null = no limit.
+  maxStandardWeightGrams Int?     @map("max_standard_weight_grams")
+  pickupEnabled          Boolean  @default(true) @map("pickup_enabled")
+  version                Int      @default(1)
+  updatedAt              DateTime @updatedAt @map("updated_at")
+  updatedById            String?  @map("updated_by_id") @db.Uuid
+
+  @@map("shipping_settings")
 }

@@ -34,7 +34,7 @@ export function createAuthApiClient(options: ApiClientOptions = {}) {
   const basePath = options.basePath ?? '/api'
   const csrf: Record<CsrfScope, string | undefined> = { staff: undefined, customer: undefined }
 
-  async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown, scope?: CsrfScope): Promise<T> {
+  async function request<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, body?: unknown, scope?: CsrfScope): Promise<T> {
     const headers: Record<string, string> = { accept: 'application/json' }
     if (body !== undefined) headers['content-type'] = 'application/json'
     const token = scope ? csrf[scope] : undefined
@@ -90,6 +90,7 @@ export function createAuthApiClient(options: ApiClientOptions = {}) {
     get: <T>(path: string) => request<T>('GET', path),
     post: <T>(path: string, body: unknown = {}, scope?: CsrfScope) => request<T>('POST', path, body, scope),
     patch: <T>(path: string, body: unknown, scope?: CsrfScope) => request<T>('PATCH', path, body, scope),
+    put: <T>(path: string, body: unknown, scope?: CsrfScope) => request<T>('PUT', path, body, scope),
     setCsrf(scope: CsrfScope, token: string | undefined) {
       csrf[scope] = token
     },

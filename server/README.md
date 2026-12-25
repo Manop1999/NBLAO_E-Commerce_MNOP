@@ -17,6 +17,7 @@ it; only a local frontend started with `VITE_CATALOG_SOURCE=api` and/or `VITE_AU
 | 1D | Public read-only catalog API: `GET /api/products`, `GET /api/brands` | Done |
 | 1E | Staff and customer authentication, TOTP 2FA, roles and data scopes, approvals, invitations, reset links, append-only audit log (local only) | Done |
 | P1-05 | Master data: provinces, districts, villages, units of measure; `master:import` and a public read-only API | Done (place names wait for the team's review) |
+| P1-06 | Shipping: zones, fees, pickup points, carriers, settings; Admin API + screen, public options API | Done (fees wait for the company, L-12) |
 
 | Path | Purpose |
 |---|---|
@@ -30,6 +31,7 @@ it; only a local frontend started with `VITE_CATALOG_SOURCE=api` and/or `VITE_AU
 | `src/app.ts` | `buildApp()`: `GET /api/health` (never touches the database), `GET /api/ready` (503 when the database does not answer within 2 s) and, with a catalog reader, the catalog routes. |
 | `src/errors.ts` | One error envelope for every API error; internal details are logged, never returned. |
 | `src/master/`, `scripts/master.ts` | Master data (P1-05): `parseFile.ts` (CSV checks, no database), `import.ts` (preview / all-or-nothing apply, audited), `routes.ts` (public read API). Files in `prisma/master-data/` with `SOURCES.md`. |
+| `src/shipping/` | Shipping (P1-06): `options.ts` (pure option rules, unit-tested), `snapshot.ts` (loads active rows), `validation.ts` (request bodies), `publicRoutes.ts`, `adminRoutes.ts`. |
 | `src/catalog/` | Catalog API (1D): `query.ts` (zod query contract), `dto.ts` (public response shapes), `reader.ts` (Prisma reads with an explicit field list), `routes.ts`. |
 | `src/server.ts` | `pnpm dev` entry point: config → `assertLocalDatabase()` → Prisma client → listen on `127.0.0.1:3001`. |
 | `src/db/client.ts` | The only place a Prisma client is created; runs the guard first. |
@@ -90,6 +92,43 @@ trigram indexes) and page the product list on the server.
 - `Cache-Control: public, max-age=3600` on these responses only; every other response stays `no-store`.
 - No write routes. Changes go through `pnpm master:import` (an Admin screen is not part of P1-05).
 - Sources, transformations and open points of the place files: `prisma/master-data/SOURCES.md`.
+
+## Shipping API (P1-06)
+
+Data model §11 (decision D-18). Nothing is seeded except the single `shipping_settings` row: until the Admin enters
+zones and fees, every address gets DELIVERY as "contact us" (`status: "contact"`).
+
+Public, no sign-in, `no-store` (a changed fee shows at once). For display only: checkout (P3-03) recomputes from the
+server cart and never trusts these numbers from the browser.
+
+| Endpoint | Response |
+|---|---|
+| `GET /api/shipping/options?province=&district=&weightGrams=&quoteRequired=&subtotalMinor=&currency=` | `{ zone: { code, nameLo, nameEn, nameTh, isRemote } \| null, quoteRequired, options: [{ method, status: priced\|free\|contact, fee?, carrier?, feeCollectedAtBranch?, pickupPoints?, rfqSuggested? }] }`. Only `province` is required; `subtotalMinor` needs `currency`. Money is `{ minor: "<string>", currency, decimals }` |
+| `GET /api/shipping/pickup-points` | `{ enabled, items }` (active points; empty when pickup is off) |
+| `GET /api/shipping/carriers` | `{ items: [{ code, name, phone, websiteUrl, feeCollectedAtBranch }] }` |
+
+Rules (`src/shipping/options.ts`): a district-level area wins over its province; a zone with delivery off hides
+DELIVERY; heavy carts (over `max_standard_weight_grams`) or `quoteRequired` turn DELIVERY and CARRIER_BRANCH into
+"contact" with `rfqSuggested`; a carrier uses its own rate, then the zone's general rate (`carrier_id` null), then
+"contact"; an unknown cart weight only matches a rate without a weight band; free shipping only for a subtotal in the
+rate's currency.
+
+Admin, permission `shipping.manage` (Super Admin, Admin; every other role gets 403):
+
+| Endpoint | What |
+|---|---|
+| `GET /api/admin/shipping` | zones (with areas and rates), pickup points, carriers, settings, switched-off rows included |
+| `POST /zones`, `PATCH /zones/:id`, `PUT /zones/:id/areas` | under `/api/admin/shipping`; areas are replaced as a list of `{ provinceCode, districtCode? }` |
+| `POST /rates`, `PATCH /rates/:id` | money as minor-unit strings; zone, method and carrier cannot change |
+| `POST /pickup-points`, `PATCH /pickup-points/:id` | |
+| `POST /carriers`, `PATCH /carriers/:id` | |
+| `PATCH /settings` | `maxStandardWeightGrams`, `pickupEnabled` |
+
+- Every change sends `version`; a stale one gets `409 version_conflict`. Nothing is deleted (`active: false`).
+- Active rates may not overlap (zone, method, carrier group, weight band, period): `409 rate_overlap`, checked under a
+  row lock on the zone. An area in another zone: `409 area_taken`. DELIVERY with a carrier: `400` (and a CHECK).
+- Every change writes an OPERATIONAL audit event (`shipping.zone_created`, `shipping.rate_changed`, …) with the old and
+  new values, in the same transaction.
 
 ## Authentication (Phase 1E, local development only)
 

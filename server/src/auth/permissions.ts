@@ -71,6 +71,8 @@ export const PERMISSION_CODES = [
   'import.view_own',
   'import.view_all',
   'settings.write',
+  // Shipping zones, fees, pickup points, carriers and shipping settings (P1-06): Super Admin and Admin.
+  'shipping.manage',
   'content.write',
   'reports.view',
 ] as const
