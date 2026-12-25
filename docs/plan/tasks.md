@@ -1,4 +1,4 @@
-# Task list: fast-track plan v3.00
+# Task list: fast-track plan v3.03
 
 Status markers: ⬜ todo · 🔄 in progress · ✅ done · ✂️ cut (moved to MVP+) · ⏸ blocked (say what it waits for).
 
@@ -86,8 +86,8 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 
 ---
 
-## Phase 2 · ສິນຄ້າ & ສະຕັອກ · 11 Jan – 5 Feb 2027
-**Checkpoint, Fri 5 Feb:** 300+ real products are in the system, and stock works.
+## Phase 2 · ສິນຄ້າ & ສະຕັອກ · 15 Feb – 12 Mar 2027
+**Checkpoint, Fri 12 Mar:** 300+ real products are in the system, and stock works.
 
 | ID | Task | Size | Status | Note |
 |---|---|---|---|---|
@@ -98,15 +98,15 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | P2-05 | Stock ledger: movements on order / adjust; adjustment approval (> 1M LAK needs Manager); stock view | 3 | ⬜ | Never cut. |
 | P2-06 | Search with PostgreSQL (approach chosen in P0-04); switch the storefront catalog to the API on staging | 1.5 | ⬜ | |
 | P2-07 | Homepage banners (admin upload + order + schedule) | 1 | ⬜ | Cut list #2. |
-| P2-08 | Phase 2 checkpoint: import the data team's 300+ products | 0.5 | ⬜ | Waits for the data team (5 Feb). |
+| P2-08 | Phase 2 checkpoint: import the data team's 300+ products | 0.5 | ⬜ | Waits for the data team (12 Mar). |
 
 ---
 
-## Phase 3 · ການຂາຍ · 8 Feb – 12 Mar 2027
+## Phase 3 · ການຂາຍ · 15 Mar – 16 Apr 2027
 **Checkpoints:**
-- Thu 26 Feb: checkout and payment work, and the order email reaches the inbox.
-- Fri 12 Mar: the full order flow works, and the soft-launch decision is made.
-- UAT starts 1 Mar.
+- Fri 2 Apr: checkout and payment work, and the order email reaches the inbox.
+- Fri 16 Apr: the full order flow works, and the soft-launch decision is made.
+- UAT starts 5 Apr.
 
 | ID | Task | Size | Status | Note |
 |---|---|---|---|---|
@@ -119,18 +119,18 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | P3-07 | Invoice PDF with numbering + VAT | 1.5 | ⬜ | Cut list #5: HTML print page. |
 | P3-08 | Emails: order confirmation + status changes | 1 | ⬜ | Cut list #1: keep only the confirmation. |
 | P3-09 | Basic SEO: page titles, descriptions, sitemap | 0.5 | ⬜ | |
-| P3-10 | UAT support (from 1 Mar): fix reported issues | 2 | ⬜ | |
+| P3-10 | UAT support (from 5 Apr): fix reported issues | 2 | ⬜ | |
 
 ---
 
-## Launch prep · 15–26 Mar 2027
+## Launch prep · 19–30 Apr 2027
 | ID | Task | Size | Status | Note |
 |---|---|---|---|---|
 | L-01 | Security review: OWASP checklist, rate limits, headers, secrets, dependency audit | 1.5 | ⬜ | |
 | L-02 | Production server, point `shop.nblao.com` to it, SSL, backup + restore test, monitoring | 1.5 | ⬜ | |
 | L-03 | Real data import, stock count, staff accounts and roles | 1 | ⬜ | |
 | L-04 | Staff training + short Lao user guide | 1 | ⬜ | |
-| L-05 | Soft launch Mon 22 Mar → public launch by 31 Mar | — | ⬜ | |
+| L-05 | Soft launch Mon 26 Apr → public launch by 5 May 2027 | — | ⬜ | |
 | L-06 | NB TRD coexistence config (plan v3.02 §25.1): web prefixes `NBL-QTW-YYMM-NNN` (quotes), `NBL-INVW-YYMM-NNN` (invoices; D-05, accountant confirms by 15 Jan), `NBL-RFQW-YYMM-NNN` (RFQs) — same NBL-<code>-YYMM-NNN pattern as NB TRD (NBL-RFQ/QT/SO/PO/DN/INV/REC); D-14 default 30 days + per-customer `companies.quote_validity_days`; `companies.code` = CM code; `payment_terms_days` on import | 0.5 | ⬜ | Added 11 Dec 2026 · updated 11 Dec (v3.02) |
 | L-07 | Admin menu follows permissions: hide every Admin section the role cannot use (today Sales still sees Settings, Currency & Pricing and other demo sections; only Staff is hidden). Server checks stay the protection | 1 | ⬜ | Added 21 Dec 2026 (P1-03 manual check) · not before launch prep unless moved |
 | L-08 | Translate the remaining Admin texts into Lao/Thai (Reviews, Loyalty, Currency & Pricing, dashboard) | 1 | ⬜ | Added 21 Dec 2026 (P1-03 manual check) · Lao terms: "ເຂົ້າລະບົບ", "ໜ້າທີ່" |
@@ -141,7 +141,7 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 
 ---
 
-## MVP+ (ເຕີມ MVP) · 29 Mar – 6 Aug 2027: do not start before launch
+## MVP+ (ເຕີມ MVP) · 3 May – 10 Sep 2027: do not start before launch
 - Purchase orders + receiving
 - Meilisearch + 150k-SKU load test
 - PWA, advanced SEO
