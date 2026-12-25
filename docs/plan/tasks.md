@@ -60,8 +60,8 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 
 ---
 
-## Phase 1 · ພື້ນຖານ · 14 Dec 2026 – 8 Jan 2027 (New Year holiday included)
-**Checkpoint, Fri 8 Jan:** staff log in with their real roles at `staging.shop.nblao.com`.
+## Phase 1 · ພື້ນຖານ · 14–25 Dec 2026 + 8–12 Feb 2027 (paused 28 Dec – 5 Feb for NB TRD)
+**Checkpoint, Fri 12 Feb:** staff log in with their real roles at `staging.shop.nblao.com`.
 
 | ID | Task | Size | Status | Note |
 |---|---|---|---|---|
@@ -71,9 +71,9 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | P1-04 | Admin › Audit log viewer: filter by actor/action/date, CSV export (permission-gated, itself audited) | 2 | ✅ | `src/admin/ApiAuditPanel.tsx` + `server/src/auth/adminAudit.ts`: filters, paging, names by visibility; CSV export Super Admin only (step-up, audited). Money events by Super Admin/Admin visible to Admin/Accountant with the actor shown as role (option 2). Migration: `actor_role` snapshot, SYSTEM actor, `entity_type`/`entity_id`. |
 | P1-05 | Master data: provinces / districts / villages, units of measure; seed + read API | 2 | ✅ | `server/src/master/`: tables + `pnpm master:import` (preview, all-or-nothing apply, audited as SYSTEM) + public `GET /api/master/*`. 18 provinces / 148 districts from HDX COD-AB (NGD, updated 18 Dec 2026), Lao + English names, Thai empty (no official source). Villages empty → village as text (D-21). 18 units seeded by the migration. District names corrected by the NB LAO team (21 Dec 2026, 52 cells, listed in `SOURCES.md`). Open: L-10, L-11. |
 | P1-06 | Shipping zones and fee table, branch pickup points; admin CRUD + API | 2.5 | ✅ | `server/src/shipping/` + Admin › Shipping management: 3 methods (DELIVERY / PICKUP / CARRIER_BRANCH), zones by province/district (district wins, remote zone), fees per weight band and period with per-carrier fees (carrier → general → contact), no overlap, versions (409), audit `shipping.*`, public `GET /api/shipping/*`. No fee seeded. Questions for the company: `docs/plan/shipping-questions.md`. Open: L-12. |
-| P1-07 | Staging server: Docker deploy to DigitalOcean, `staging.shop.nblao.com`, SSL, daily DB backup + restore test, basic monitoring | 3 | ⏸ | Waits for the DigitalOcean account (18 Dec) and DNS information (18 Dec). Allow non-local DB only through an explicit staging config. |
-| P1-08 | Email sending module (Amazon SES) + SES domain verification (DKIM/SPF merged into the existing record, DMARC) + production access request | 1 | ⏸ | Waits for the AWS account and DNS. |
-| P1-09 | Phase 1 checkpoint: staff log in by role on staging | 0.5 | ⬜ | |
+| P1-07 | Staging server: Docker deploy to DigitalOcean, `staging.shop.nblao.com`, SSL, daily DB backup + restore test, basic monitoring | 3 | ⏸ | Waits for the DigitalOcean account (18 Dec) and DNS information (18 Dec). Allow non-local DB only through an explicit staging config. Due Fri 12 Feb; unfinished work moves into week 1 of Phase 2. |
+| P1-08 | Email sending module (Amazon SES) + SES domain verification (DKIM/SPF merged into the existing record, DMARC) + production access request | 1 | ⏸ | Waits for the AWS account and DNS. Due Fri 12 Feb (with SES verification); unfinished work moves into week 1 of Phase 2. |
+| P1-09 | Phase 1 checkpoint: staff log in by role on staging | 0.5 | ⬜ | Due Fri 12 Feb; unfinished work moves into week 1 of Phase 2. |
 
 **P1-01 · Done when:**
 - An accountant can see orders, payments and invoices.
@@ -137,7 +137,7 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | L-09 | Audit log: show event types as readable names in Lao/Thai/English instead of codes (e.g. `payment.verified`) | 1 | ⬜ | Added 21 Dec 2026 (P1-04 review) · Lao: "ເຫດການ" for event |
 | L-10 | Master data review: the team checks province names in `server/prisma/master-data/` (Lao, English spelling; districts were reviewed on 21 Dec 2026), compares with the LSB census 2025 list, fills Thai names, and re-imports with `pnpm master:import` | 0.5 | ⬜ | Added 21 Dec 2026 (P1-05) · needed before addresses go live (P3-01) |
 | L-11 | Villages: import `villages.csv` (format in `server/prisma/master-data/SOURCES.md`) when the team has an official list; otherwise launch with the village typed as text (D-21). Note the new sub-district level (ຕາແສງ, 2025–2026) | 1 | ⬜ | Added 21 Dec 2026 (P1-05) · optional for launch |
-| L-12 | Shipping data: after the company answers `docs/plan/shipping-questions.md`, Admin enters zones, fees, pickup points and carriers in Admin › Shipping management, and checks them in the Customer preview tab | 0.5 | ⬜ | Added 21 Dec 2026 (P1-06) · **needed before P3-03 checkout (8 Feb)**, not launch prep |
+| L-12 | Shipping data: after the company answers `docs/plan/shipping-questions.md`, Admin enters zones, fees, pickup points and carriers in Admin › Shipping management, and checks them in the Customer preview tab | 0.5 | ⬜ | Added 21 Dec 2026 (P1-06) · **due Fri 12 Mar 2027, before P3-03 checkout**, not launch prep; company answers the shipping questions by 8 Feb |
 
 ---
 
