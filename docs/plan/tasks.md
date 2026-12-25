@@ -1,4 +1,4 @@
-# Task list: fast-track plan v3.00
+# Task list: fast-track plan v3.03
 
 Status markers: ⬜ todo · 🔄 in progress · ✅ done · ✂️ cut (moved to MVP+) · ⏸ blocked (say what it waits for).
 
@@ -60,8 +60,8 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 
 ---
 
-## Phase 1 · ພື້ນຖານ · 14 Dec 2026 – 8 Jan 2027 (New Year holiday included)
-**Checkpoint, Fri 8 Jan:** staff log in with their real roles at `staging.shop.nblao.com`.
+## Phase 1 · ພື້ນຖານ · 14–25 Dec 2026 + 8–12 Feb 2027 (paused 28 Dec – 5 Feb for NB TRD)
+**Checkpoint, Fri 12 Feb:** staff log in with their real roles at `staging.shop.nblao.com`.
 
 | ID | Task | Size | Status | Note |
 |---|---|---|---|---|
@@ -71,9 +71,9 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | P1-04 | Admin › Audit log viewer: filter by actor/action/date, CSV export (permission-gated, itself audited) | 2 | ✅ | `src/admin/ApiAuditPanel.tsx` + `server/src/auth/adminAudit.ts`: filters, paging, names by visibility; CSV export Super Admin only (step-up, audited). Money events by Super Admin/Admin visible to Admin/Accountant with the actor shown as role (option 2). Migration: `actor_role` snapshot, SYSTEM actor, `entity_type`/`entity_id`. |
 | P1-05 | Master data: provinces / districts / villages, units of measure; seed + read API | 2 | ✅ | `server/src/master/`: tables + `pnpm master:import` (preview, all-or-nothing apply, audited as SYSTEM) + public `GET /api/master/*`. 18 provinces / 148 districts from HDX COD-AB (NGD, updated 18 Dec 2026), Lao + English names, Thai empty (no official source). Villages empty → village as text (D-21). 18 units seeded by the migration. District names corrected by the NB LAO team (21 Dec 2026, 52 cells, listed in `SOURCES.md`). Open: L-10, L-11. |
 | P1-06 | Shipping zones and fee table, branch pickup points; admin CRUD + API | 2.5 | ✅ | `server/src/shipping/` + Admin › Shipping management: 3 methods (DELIVERY / PICKUP / CARRIER_BRANCH), zones by province/district (district wins, remote zone), fees per weight band and period with per-carrier fees (carrier → general → contact), no overlap, versions (409), audit `shipping.*`, public `GET /api/shipping/*`. No fee seeded. Questions for the company: `docs/plan/shipping-questions.md`. Open: L-12. |
-| P1-07 | Staging server: Docker deploy to DigitalOcean, `staging.shop.nblao.com`, SSL, daily DB backup + restore test, basic monitoring | 3 | ⏸ | Waits for the DigitalOcean account (18 Dec) and DNS information (18 Dec). Allow non-local DB only through an explicit staging config. |
-| P1-08 | Email sending module (Amazon SES) + SES domain verification (DKIM/SPF merged into the existing record, DMARC) + production access request | 1 | ⏸ | Waits for the AWS account and DNS. |
-| P1-09 | Phase 1 checkpoint: staff log in by role on staging | 0.5 | ⬜ | |
+| P1-07 | Staging server: Docker deploy to DigitalOcean, `staging.shop.nblao.com`, SSL, daily DB backup + restore test, basic monitoring | 3 | ⏸ | Waits for the DigitalOcean account (18 Dec) and DNS information (18 Dec). Allow non-local DB only through an explicit staging config. Due Fri 12 Feb; unfinished work moves into week 1 of Phase 2. |
+| P1-08 | Email sending module (Amazon SES) + SES domain verification (DKIM/SPF merged into the existing record, DMARC) + production access request | 1 | ⏸ | Waits for the AWS account and DNS. Due Fri 12 Feb (with SES verification); unfinished work moves into week 1 of Phase 2. |
+| P1-09 | Phase 1 checkpoint: staff log in by role on staging | 0.5 | ⬜ | Due Fri 12 Feb; unfinished work moves into week 1 of Phase 2. |
 
 **P1-01 · Done when:**
 - An accountant can see orders, payments and invoices.
@@ -86,8 +86,8 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 
 ---
 
-## Phase 2 · ສິນຄ້າ & ສະຕັອກ · 11 Jan – 5 Feb 2027
-**Checkpoint, Fri 5 Feb:** 300+ real products are in the system, and stock works.
+## Phase 2 · ສິນຄ້າ & ສະຕັອກ · 15 Feb – 12 Mar 2027
+**Checkpoint, Fri 12 Mar:** 300+ real products are in the system, and stock works.
 
 | ID | Task | Size | Status | Note |
 |---|---|---|---|---|
@@ -98,15 +98,15 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | P2-05 | Stock ledger: movements on order / adjust; adjustment approval (> 1M LAK needs Manager); stock view | 3 | ⬜ | Never cut. |
 | P2-06 | Search with PostgreSQL (approach chosen in P0-04); switch the storefront catalog to the API on staging | 1.5 | ⬜ | |
 | P2-07 | Homepage banners (admin upload + order + schedule) | 1 | ⬜ | Cut list #2. |
-| P2-08 | Phase 2 checkpoint: import the data team's 300+ products | 0.5 | ⬜ | Waits for the data team (5 Feb). |
+| P2-08 | Phase 2 checkpoint: import the data team's 300+ products | 0.5 | ⬜ | Waits for the data team (12 Mar). |
 
 ---
 
-## Phase 3 · ການຂາຍ · 8 Feb – 12 Mar 2027
+## Phase 3 · ການຂາຍ · 15 Mar – 16 Apr 2027
 **Checkpoints:**
-- Thu 26 Feb: checkout and payment work, and the order email reaches the inbox.
-- Fri 12 Mar: the full order flow works, and the soft-launch decision is made.
-- UAT starts 1 Mar.
+- Fri 2 Apr: checkout and payment work, and the order email reaches the inbox.
+- Fri 16 Apr: the full order flow works, and the soft-launch decision is made.
+- UAT starts 5 Apr.
 
 | ID | Task | Size | Status | Note |
 |---|---|---|---|---|
@@ -119,29 +119,29 @@ Each task has a size in working days at about 32 h/week. The total per phase mat
 | P3-07 | Invoice PDF with numbering + VAT | 1.5 | ⬜ | Cut list #5: HTML print page. |
 | P3-08 | Emails: order confirmation + status changes | 1 | ⬜ | Cut list #1: keep only the confirmation. |
 | P3-09 | Basic SEO: page titles, descriptions, sitemap | 0.5 | ⬜ | |
-| P3-10 | UAT support (from 1 Mar): fix reported issues | 2 | ⬜ | |
+| P3-10 | UAT support (from 5 Apr): fix reported issues | 2 | ⬜ | |
 
 ---
 
-## Launch prep · 15–26 Mar 2027
+## Launch prep · 19–30 Apr 2027
 | ID | Task | Size | Status | Note |
 |---|---|---|---|---|
 | L-01 | Security review: OWASP checklist, rate limits, headers, secrets, dependency audit | 1.5 | ⬜ | |
 | L-02 | Production server, point `shop.nblao.com` to it, SSL, backup + restore test, monitoring | 1.5 | ⬜ | |
 | L-03 | Real data import, stock count, staff accounts and roles | 1 | ⬜ | |
 | L-04 | Staff training + short Lao user guide | 1 | ⬜ | |
-| L-05 | Soft launch Mon 22 Mar → public launch by 31 Mar | — | ⬜ | |
+| L-05 | Soft launch Mon 26 Apr → public launch by 5 May 2027 | — | ⬜ | |
 | L-06 | NB TRD coexistence config (plan v3.02 §25.1): web prefixes `NBL-QTW-YYMM-NNN` (quotes), `NBL-INVW-YYMM-NNN` (invoices; D-05, accountant confirms by 15 Jan), `NBL-RFQW-YYMM-NNN` (RFQs) — same NBL-<code>-YYMM-NNN pattern as NB TRD (NBL-RFQ/QT/SO/PO/DN/INV/REC); D-14 default 30 days + per-customer `companies.quote_validity_days`; `companies.code` = CM code; `payment_terms_days` on import | 0.5 | ⬜ | Added 11 Dec 2026 · updated 11 Dec (v3.02) |
 | L-07 | Admin menu follows permissions: hide every Admin section the role cannot use (today Sales still sees Settings, Currency & Pricing and other demo sections; only Staff is hidden). Server checks stay the protection | 1 | ⬜ | Added 21 Dec 2026 (P1-03 manual check) · not before launch prep unless moved |
 | L-08 | Translate the remaining Admin texts into Lao/Thai (Reviews, Loyalty, Currency & Pricing, dashboard) | 1 | ⬜ | Added 21 Dec 2026 (P1-03 manual check) · Lao terms: "ເຂົ້າລະບົບ", "ໜ້າທີ່" |
 | L-09 | Audit log: show event types as readable names in Lao/Thai/English instead of codes (e.g. `payment.verified`) | 1 | ⬜ | Added 21 Dec 2026 (P1-04 review) · Lao: "ເຫດການ" for event |
 | L-10 | Master data review: the team checks province names in `server/prisma/master-data/` (Lao, English spelling; districts were reviewed on 21 Dec 2026), compares with the LSB census 2025 list, fills Thai names, and re-imports with `pnpm master:import` | 0.5 | ⬜ | Added 21 Dec 2026 (P1-05) · needed before addresses go live (P3-01) |
 | L-11 | Villages: import `villages.csv` (format in `server/prisma/master-data/SOURCES.md`) when the team has an official list; otherwise launch with the village typed as text (D-21). Note the new sub-district level (ຕາແສງ, 2025–2026) | 1 | ⬜ | Added 21 Dec 2026 (P1-05) · optional for launch |
-| L-12 | Shipping data: after the company answers `docs/plan/shipping-questions.md`, Admin enters zones, fees, pickup points and carriers in Admin › Shipping management, and checks them in the Customer preview tab | 0.5 | ⬜ | Added 21 Dec 2026 (P1-06) · **needed before P3-03 checkout (8 Feb)**, not launch prep |
+| L-12 | Shipping data: after the company answers `docs/plan/shipping-questions.md`, Admin enters zones, fees, pickup points and carriers in Admin › Shipping management, and checks them in the Customer preview tab | 0.5 | ⬜ | Added 21 Dec 2026 (P1-06) · **due Fri 12 Mar 2027, before P3-03 checkout**, not launch prep; company answers the shipping questions by 8 Feb |
 
 ---
 
-## MVP+ (ເຕີມ MVP) · 29 Mar – 6 Aug 2027: do not start before launch
+## MVP+ (ເຕີມ MVP) · 3 May – 10 Sep 2027: do not start before launch
 - Purchase orders + receiving
 - Meilisearch + 150k-SKU load test
 - PWA, advanced SEO

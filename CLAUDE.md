@@ -9,15 +9,16 @@ This file is read automatically at the start of every Claude Code session. Read 
 - **Reply in Lao**, in plain, simple words. Code, commit messages, identifiers and code comments stay in English.
 - Explain what you changed and why in a few lines. Flag anything you could not verify.
 
-## The plan (fast-track v3.00, approved 7 Dec 2026)
-- **Goal:** MVP soft launch **Mon 22 Mar 2027**, public launch **by 31 Mar 2027**, at `shop.nblao.com`.
+## The plan (fast-track v3.03, approved 25 Dec 2026)
+- **Goal:** MVP soft launch **Mon 26 Apr 2027**, public launch **by 5 May 2027**, at `shop.nblao.com`.
 - **Phases:**
   - Phase 0: 7–11 Dec
-  - Phase 1: 14 Dec – 8 Jan
-  - Phase 2: 11 Jan – 5 Feb
-  - Phase 3: 8 Feb – 12 Mar
-  - Launch prep: 15–26 Mar
-  - After launch, "ເຕີມ MVP" (MVP+) runs 29 Mar – 6 Aug 2027.
+  - Phase 1: 14–25 Dec + 8–12 Feb
+  - Paused for NB TRD: 28 Dec 2026 – 5 Feb 2027
+  - Phase 2: 15 Feb – 12 Mar
+  - Phase 3: 15 Mar – 16 Apr
+  - Launch prep: 19–30 Apr
+  - After launch, "ເຕີມ MVP" (MVP+) runs 3 May – 10 Sep 2027.
 - **Must-haves at launch:**
   - Online ordering with bank transfer/QR + COD
   - RFQ → quotation PDF (B2B)
@@ -33,7 +34,7 @@ This file is read automatically at the start of every Claude Code session. Read 
   - Email templates
   - Import rollback
   - Import quotation lines from Excel into a draft quotation (Excel export only at launch, P3-06)
-- **Full plan document:** `D:\NB-ECommerce\Plan Website E-Commerce\ແຜນພັດທະນາລະບົບ_E-Commerce_ສະບັບສົມບູນ_v3.00.docx`, section 3.
+- **Full plan document:** `D:\NB-ECommerce\Plan Website E-Commerce\ແຜນພັດທະນາລະບົບ_E-Commerce_ສະບັບສົມບູນ_v3.03.docx`, section 3.
 - **Task list:** `docs/plan/tasks.md`. Work on **one task ID at a time**.
 
 ## How to work on a task
